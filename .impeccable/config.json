@@ -1,0 +1,107 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "dark-glow",
+        "value": "*",
+        "files": [
+          "video-coco/escenas.html"
+        ],
+        "createdAt": "2026-12-11T20:53:25.511Z",
+        "reason": "Claude: glow accents are copied from the source Coc\u00f3 Beauty Shop artifact's brand styling (logo text-shadow, gold button shadow), and this is a cinematic promo video"
+      },
+      {
+        "rule": "undersized-ui-text",
+        "value": "*",
+        "files": [
+          "video-coco/escenas.html"
+        ],
+        "createdAt": "2026-12-11T21:01:09.428Z",
+        "reason": "Claude: text sits inside phone-screen mockups rendered into a 1080p promo video, sized like a real phone UI; not an interactive page"
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "video-coco/escenas.html"
+        ],
+        "createdAt": "2026-12-11T21:01:09.434Z",
+        "reason": "Claude: text sits inside phone-screen mockups rendered into a 1080p promo video, sized like a real phone UI; not an interactive page"
+      },
+      {
+        "rule": "low-contrast",
+        "value": "*",
+        "files": [
+          "video-coco/escenas-scroll.html"
+        ],
+        "createdAt": "2026-12-11T21:14:22.397Z",
+        "reason": "Claude: frames of a 1080p promo video; phone-screen mockups copy the source Coc\u00f3 Scroll artifact's own styles (dimmed busy/past days, gold button shadows), not an interactive page"
+      },
+      {
+        "rule": "dark-glow",
+        "value": "*",
+        "files": [
+          "video-coco/escenas-scroll.html"
+        ],
+        "createdAt": "2026-12-11T21:14:22.404Z",
+        "reason": "Claude: frames of a 1080p promo video; phone-screen mockups copy the source Coc\u00f3 Scroll artifact's own styles (dimmed busy/past days, gold button shadows), not an interactive page"
+      },
+      {
+        "rule": "tiny-text",
+        "value": "*",
+        "files": [
+          "video-coco/escenas-scroll.html"
+        ],
+        "createdAt": "2026-12-11T21:14:22.410Z",
+        "reason": "Claude: frames of a 1080p promo video; phone-screen mockups copy the source Coc\u00f3 Scroll artifact's own styles (dimmed busy/past days, gold button shadows), not an interactive page"
+      },
+      {
+        "rule": "undersized-ui-text",
+        "value": "*",
+        "files": [
+          "video-coco/escenas-scroll.html"
+        ],
+        "createdAt": "2026-12-11T21:14:22.416Z",
+        "reason": "Claude: frames of a 1080p promo video; phone-screen mockups copy the source Coc\u00f3 Scroll artifact's own styles (dimmed busy/past days, gold button shadows), not an interactive page"
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "video-coco/escenas-scroll.html"
+        ],
+        "createdAt": "2026-12-11T21:14:22.422Z",
+        "reason": "Claude: frames of a 1080p promo video; phone-screen mockups copy the source Coc\u00f3 Scroll artifact's own styles (dimmed busy/past days, gold button shadows), not an interactive page"
+      },
+      {
+        "rule": "wide-tracking",
+        "value": "*",
+        "files": [
+          "video-coco/escenas-scroll.html"
+        ],
+        "createdAt": "2026-12-11T21:28:42.000Z",
+        "reason": "Claude: frames of a promo video that reproduce the source Coc\u00f3 Beauty Shop \u00b7 Scroll artifact's own kickers, tracked uppercase labels and backdrop glow; not a reading page"
+      },
+      {
+        "rule": "kicker-above-heading",
+        "value": "*",
+        "files": [
+          "video-coco/escenas-scroll.html"
+        ],
+        "createdAt": "2026-12-11T21:28:42.000Z",
+        "reason": "Claude: frames of a promo video that reproduce the source Coc\u00f3 Beauty Shop \u00b7 Scroll artifact's own kickers, tracked uppercase labels and backdrop glow; not a reading page"
+      },
+      {
+        "rule": "radial-halo",
+        "value": "*",
+        "files": [
+          "video-coco/escenas-scroll.html"
+        ],
+        "createdAt": "2026-12-11T21:28:42.000Z",
+        "reason": "Claude: frames of a promo video that reproduce the source Coc\u00f3 Beauty Shop \u00b7 Scroll artifact's own kickers, tracked uppercase labels and backdrop glow; not a reading page"
+      }
+    ]
+  }
+}
