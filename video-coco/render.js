@@ -1,4 +1,4 @@
-// Uso: node render.js <salida_dir> [fps] [t1,t2,...]
+// Uso: HTML=escenas-scroll.html node render.js <salida_dir> [fps] [t1,t2,...]
 const { chromium } = require('playwright');
 const path = require('path'), fs = require('fs');
 (async () => {
@@ -7,8 +7,9 @@ const path = require('path'), fs = require('fs');
   const b = await chromium.launch({args:['--force-color-profile=srgb','--font-render-hinting=none']});
   const p = await b.newPage({viewport:{width:1920,height:1080}, deviceScaleFactor:1});
   p.on('pageerror', e => console.error('ERR', e.message));
-  await p.goto('file://' + path.resolve(__dirname, 'escenas.html'));
+  await p.goto('file://' + path.resolve(__dirname, process.env.HTML || 'escenas.html'));
   await p.evaluate(() => document.fonts.ready);
+  await p.evaluate(() => window.READY || null);
   await p.waitForTimeout(500);
   const times = only ? only.split(',').map(Number) : Array.from({length: Math.round(18*fps)}, (_,i) => i/fps);
   const t0 = Date.now();
