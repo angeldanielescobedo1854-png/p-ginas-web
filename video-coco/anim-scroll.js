@@ -37,13 +37,18 @@ function split(root){
     } else if (n.nodeType === 1 && n.tagName !== 'BR') walk(n);
   });
   walk(root);
-  return Array.from(root.querySelectorAll('.w>i'));
+  root.querySelectorAll('.w>i').forEach(i => { const tx = i.textContent; i.textContent = ''; Array.from(tx).forEach(c => { const s = document.createElement('span'); s.className = 'ch'; s.textContent = c; i.appendChild(s); }); });
+  return Array.from(root.querySelectorAll('.ch'));
 }
 const W = {}; ['s2h','s3h','s4h','s5h','s6h'].forEach(id => W[id] = split(el(id)));
 function words(list, t, start, stag, dur, y=115){
-  list.forEach((w,i) => {
-    const k = E.o5(P(t, start + i*stag, start + i*stag + dur));
-    w.style.transform = `translateY(${lerp(y,0,k)}%) rotate(${lerp(6,0,k)}deg)`;
+  // letras: aparecen una a una con desenfoque, subida suave y escala, sin recortes
+  const st = stag * .28;
+  list.forEach((c,i) => {
+    const k = P(t, start + i*st, start + i*st + dur*1.1), e = E.o3(k);
+    c.style.opacity = e.toFixed(3);
+    c.style.transform = `translateY(${lerp(.32,0,E.o5(k))}em) scale(${lerp(1.25,1,E.o5(k))})`;
+    c.style.filter = k < 1 ? `blur(${lerp(10,0,e).toFixed(2)}px)` : 'none';
   });
 }
 
@@ -54,9 +59,10 @@ function cube(node, size, imgs){
   const tf = [`rotateY(0deg)`,`rotateY(90deg)`,`rotateY(180deg)`,`rotateY(-90deg)`,`rotateX(90deg)`,`rotateX(-90deg)`];
   tf.forEach((r,i) => { const f = document.createElement('div'); f.className = 'f'; f.style.backgroundImage = `url(${imgs[i%imgs.length]})`; f.style.transform = `${r} translateZ(${h}px)`; node.appendChild(f); });
 }
-cube(el('bigCube'), 200, [BA[0],BA[3],BA[6],BA[9],BA[2],BA[5]]);
-cube(el('phCube'), 150, [BA[1],BA[4],BA[7],BA[10],BA[8],BA[11]]);
-el('phCube').parentElement.style.perspective = '700px';
+el('bigCard').style.backgroundImage = `url(${BA[3]})`;
+const GAL = [BA[1],BA[4],BA[7],BA[10],BA[8]], GS = [];
+GAL.forEach(src => { const d = document.createElement('div'); d.style.backgroundImage = `url(${src})`; el('galStrip').appendChild(d); GS.push(d); });
+const GD = GAL.map(() => { const i = document.createElement('i'); el('galDots').appendChild(i); return i; });
 
 // ---------- carrusel ----------
 const LABELS = ["Oil Capilar","Japonés Tradicional","Baby Plus","Quetzalli","Cocoplex","Ultra Encerado","Japonés Progresivo","Karité","Óleo","Brasileño","Vitaminado","Infinity Brasileño"];
@@ -187,9 +193,9 @@ window.render = function(t, frame){
   show(S.s1, t < 3.25);
   if (t < 3.25){
     const rv = E.io3(P(t,.15,1.35));
-    el('s1img').style.clipPath = `inset(-10% ${100 - rv*100}% -10% 0)`;
+    el('s1img').style.opacity = E.o3(rv).toFixed(3);
     const ex = E.expoIn(P(t,2.62,3.08));
-    T(el('s1logo'), {s: lerp(1.08,1,E.o3(P(t,0,1.6))) * lerp(1,1.03,P(t,1.6,2.6)) * (1 + ex*3), blur: lerp(10,0,E.o3(P(t,.1,1))) + ex*16, op: 1 - P(t,2.88,3.08)});
+    T(el('s1logo'), {s: lerp(1.22,1,E.o5(P(t,.1,1.6))) * lerp(1,1.03,P(t,1.6,2.6)) * (1 + ex*3), blur: lerp(22,0,E.o3(P(t,.15,1.3))) + ex*16, op: 1 - P(t,2.88,3.08)});
     el('s1shine').style.backgroundPosition = (100 - 100*E.io3(P(t,1.45,2.15))) + '% 0';
     const k = E.o3(P(t,1.1,1.8)); T(el('s1k'), {op: k*(1-P(t,2.6,2.85)), y: lerp(16,0,k)}); el('s1k').style.letterSpacing = lerp(.9,.36,k)+'em';
     const lc = E.o3(P(t,1.5,2.1)); T(el('s1loc'), {op: lc*(1-P(t,2.6,2.85)), y: lerp(16,0,lc)});
@@ -206,15 +212,17 @@ window.render = function(t, frame){
     T(el('ph2'), {x: lerp(760,0,en), y: 12*Math.sin(lt*1.7) + lerp(160,0,en), z: lerp(-1000,0,en) + ex*400, ry, rx: lerp(22,6,en), rz: lerp(10,-2,en)});
     glare(el('ph2'), ry);
     r2.forEach((r,i) => { const k = E.o5(P(lt,.25+i*.1,.85+i*.1)); r.style.opacity = k; r.style.translate = `0 ${lerp(24,0,k)}px`; });
-    el('phCube').style.transform = `rotateX(${-18 + 8*Math.sin(t)}deg) rotateY(${t*70}deg)`;
+    // galería: cada foto se desliza a la siguiente con zoom lento
+    const gp = Math.max(0, lt - .6) / .62, gi = Math.floor(gp), gf = E.io3(cl((gp - gi) / .45));
+    GS.forEach((d,i) => { const rel = i - gi - gf; d.style.transform = `translateX(${rel*100}%) scale(${1.12 - .08*cl(1-Math.abs(rel))})`; d.style.opacity = Math.abs(rel) < 1.01 ? 1 : 0; });
+    GD.forEach((d,i) => { const on = cl(1 - Math.abs(i - gi - gf)); d.style.width = (6 + 12*on) + 'px'; d.style.background = on > .5 ? '#d9a441' : 'rgba(255,255,255,.55)'; });
     const k = E.o5(P(lt,.15,.6)); T(el('s2k'), {op: k, x: lerp(-40,0,k)}); el('s2k').style.letterSpacing = lerp(.7,.36,k)+'em';
     words(W.s2h, lt, .28, .09, .7);
     const c = P(lt,1.05,1.5); T(el('s2cta'), {op: E.o3(P(lt,1.05,1.2)), s: lerp(.4,1,E.back(c))});
     el('s2line').style.transform = `scaleX(${E.io3(P(lt,1.3,2.0))})`;
     const tx = E.i3(P(lt,3.0,3.45)); T(el('s2text'), {x: -tx*160, op: 1 - tx, blur: tx*10});
-    const cb = E.o5(P(lt,.7,1.6));
-    T(el('bigCube'), {op: cb*(1-tx), s: lerp(.2,1,cb), y: 14*Math.sin(lt*1.5) - tx*80, z: lerp(-600,0,cb)});
-    el('bigCube').style.transform += ` rotateX(${-24 + 10*Math.sin(t*.8)}deg) rotateY(${-t*55}deg)`;
+    const cb = E.o5(P(lt,.7,1.5));
+    T(el('bigCard'), {op: cb*(1-tx), x: lerp(-120,0,cb), y: 12*Math.sin(lt*1.5) - tx*80, s: lerp(.85,1,cb)});
   }
 
   // ===== 3 =====

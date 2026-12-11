@@ -20,7 +20,8 @@ canvas.full{position:absolute;inset:0;width:1920px;height:1080px}
 .scene{position:absolute;inset:0;perspective:1800px;transform-style:preserve-3d}
 #bg{z-index:0}#s1,#s2{z-index:1}#cream{z-index:2}#s3{z-index:3}#fx{z-index:4}#s4,#s5,#s6{z-index:5}#flash,#vig,#grain{z-index:9}
 .abs{position:absolute;will-change:transform,opacity}
-.w{display:inline-block;overflow:hidden;vertical-align:bottom;padding:0 .05em .14em;margin-bottom:-.14em}
+.w{display:inline-block;vertical-align:bottom;padding:0 .05em .14em;margin-bottom:-.14em}
+.ch{display:inline-block;will-change:transform,opacity,filter}
 .w>i{display:inline-block;font-style:inherit}
 .kick{font-family:var(--sans);font-weight:500;letter-spacing:.36em;text-transform:uppercase;color:var(--oro)}
 .serif{font-family:var(--serif);font-weight:300;line-height:1.02;letter-spacing:-.02em}
@@ -63,6 +64,12 @@ canvas.full{position:absolute;inset:0;width:1920px;height:1080px}
 .mcta i{width:34px;height:34px;border-radius:50%;background:var(--negro);display:grid;place-items:center;color:var(--oro);font-style:normal;font-size:14px}
 .chips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
 .chips span{padding:6px 11px;border:1px solid var(--linea);border-radius:999px;font:400 9px var(--sans);letter-spacing:.18em;text-transform:uppercase}
+.photo{background-size:cover;background-position:center;border:2px solid rgba(246,220,147,.8);border-radius:10px;box-shadow:0 30px 60px -24px rgba(0,0,0,.95),0 0 0 6px rgba(11,9,8,.6)}
+.gal{position:absolute;border-radius:16px;overflow:hidden;border:1px solid rgba(246,220,147,.45)}
+.gal .strip{position:absolute;inset:0}
+.gal .strip div{position:absolute;inset:0;background-size:cover;background-position:center}
+.gal .dots{position:absolute;left:0;right:0;bottom:10px;display:flex;justify-content:center;gap:6px}
+.gal .dots i{width:6px;height:6px;border-radius:3px;background:rgba(255,255,255,.55);transition:none}
 .cube{position:absolute;transform-style:preserve-3d}
 .cube .f{position:absolute;inset:0;background-size:cover;background-position:center;border:1.5px solid rgba(246,220,147,.7);box-shadow:inset 0 0 40px rgba(246,220,147,.25);opacity:.92}
 .cube .f::after{content:"";position:absolute;inset:0;background:linear-gradient(135deg,rgba(255,255,255,.35),rgba(255,255,255,0) 45%)}
@@ -184,13 +191,13 @@ canvas.full{position:absolute;inset:0;width:1920px;height:1080px}
         <div id="s2line" style="height:1px;width:420px;background:rgba(243,233,214,.7);transform-origin:left"></div>
       </div>
     </div>
-    <div class="abs cube" id="bigCube" style="left:1010px;top:700px;width:200px;height:200px"></div>
+    <div class="abs photo" id="bigCard" style="left:930px;top:690px;width:250px;height:208px"></div>
     <div class="phone abs" id="ph2" style="left:1440px">
       <div class="body"><div class="scr">
         <div class="app">
           <div class="anav r2"><span class="logo-img"></span><span class="burger"></span></div>
           <p class="eb r2" style="position:absolute;top:128px;left:22px">Monclova, Coahuila</p>
-          <div class="cube r2" id="phCube" style="left:105px;top:205px;width:150px;height:150px"></div>
+          <div class="gal r2" id="phGal" style="left:22px;right:22px;top:165px;height:270px"><div class="strip" id="galStrip"></div><div class="dots" id="galDots"></div></div>
           <div class="r2" style="position:absolute;left:22px;right:22px;top:470px">
             <p class="eb" style="color:var(--marmol);font-size:8.5px">Alaciados · Keratina · Botox capilar</p>
             <p class="t" style="font-size:36px;margin-top:10px">Especialistas en<br><em>alaciados permanentes.</em></p>

@@ -191,10 +191,11 @@ put(sfx, whoosh(.5, 800, 6000, rev=True), 2.55, .22)
 put(sfx, impact(), 3.0, .85)
 # Escena 2: teléfono, texto, cubo y CTA
 put(sfx, whoosh(.9, 2500, 300), 3.0, .32, pan=.5)
-put(sfx, whoosh(.7, 600, 3000), 3.7, .14, pan=.1)
+put(sfx, whoosh(.7, 600, 3000), 3.7, .14, pan=-.2)
 put(sfx, pop(1100), 4.05, .55, pan=-.4); put(sfx, chime([88], dec=.4), 4.05, .25, pan=-.4)
 put(sfx, whoosh(.6, 1500, 7000), 4.3, .08, pan=-.4)
 for j in range(4): put(sfx, click(), 3.3 + j*.11, .1, pan=-.5)
+for tt in [4.22, 4.84, 5.46]: put(sfx, whoosh(.35, 1200, 5000), tt, .1, pan=.6)
 put(sfx, whoosh(.6, 300, 4000), 6.05, .34, pan=.6)
 put(sfx, sparkle(.7, 10), 6.15, .4, pan=.6)
 # Escena 3: luz crema, frases y precio
