@@ -254,8 +254,9 @@ window.render = function(t, frame){
     words(W.s4h, lt, .2, .1, .7);
     T(el('s4h'), {op: 1-ex, y: -ex*60});
     const sb = E.o5(P(lt,.7,1.2)); T(el('s4sub'), {op: sb*(1-ex), y: lerp(20,0,sb)});
-    const n1 = E.o5(P(lt,1.2,1.6)); T(el('n1'), {op: n1*(1-ex), s: lerp(.6,1,E.back(P(lt,1.2,1.6))), rz: 16});
-    n1a.style.strokeDashoffset = n1aLen*(1 - E.io3(P(lt,1.4,1.95))); el('n1a').style.opacity = 1-ex;
+    const n1 = E.o5(P(lt,1.0,1.4)); T(el('n1'), {op: n1*(1-ex), s: lerp(.6,1,E.back(P(lt,1.0,1.4))), rz: 7});
+    const fb = P(lt,1.75,2.15); T(el('fb'), {op: E.o3(P(lt,1.75,1.9))*(1-ex), s: lerp(.4,1,E.back(fb)), y: 6*Math.sin(Math.max(0,lt-2.15)*4)});
+    n1a.style.strokeDashoffset = n1aLen*(1 - E.io3(P(lt,1.25,1.8))); el('n1a').style.opacity = 1-ex;
     const ct = P(lt,1.7,2.1); T(el('s4cta'), {op: E.o3(P(lt,1.7,1.85))*(1-ex), s: lerp(.4,1,E.back(ct))});
     const rg = ((lt - 1.9) % 1.4 + 1.4) % 1.4 / 1.4;
     T(el('s4ring'), {op: (lt>1.9 ? .9*(1-rg) : 0)*(1-ex), s: 1 + rg*.25});
