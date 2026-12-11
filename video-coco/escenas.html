@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Cocó Beauty Shop · Video promocional</title>
+<link rel="stylesheet" href="fonts/fonts.css">
+<style>
+:root{
+  --negro:#0b0908;--negro-2:#15110d;--carbon:#201913;
+  --rojo:#d81f26;--rojo-osc:#9e1218;
+  --oro:#d9a441;--oro-claro:#f6dc93;--oro-osc:#8a5a17;
+  --crema:#f3e9d6;--texto:#e9dfcd;--tenue:#a8977c;--linea:rgba(217,164,65,.28);
+  --grad-oro:linear-gradient(100deg,#8a5a17 0%,#d9a441 28%,#f6dc93 50%,#d9a441 70%,#8a5a17 100%);
+  --f-logo:"Playfair Display",Georgia,serif;
+  --f-titulo:"Cormorant Garamond",Georgia,serif;
+  --f-texto:"Jost",system-ui,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1920px;height:1080px;overflow:hidden;background:#000}
+body{font-family:var(--f-texto);font-weight:300;color:var(--texto);-webkit-font-smoothing:antialiased}
+#stage{position:relative;width:1920px;height:1080px;overflow:hidden;background:var(--negro)}
+canvas.full{position:absolute;inset:0;width:1920px;height:1080px}
+#fx{z-index:3}#s1,#s2,#s3{z-index:1}#s45,#s6{z-index:4}#flash,#vig,#grain{z-index:6}
+.scene{position:absolute;inset:0;perspective:1800px;perspective-origin:50% 50%;transform-style:preserve-3d}
+.abs{position:absolute;will-change:transform,opacity}
+.oro{background:var(--grad-oro);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent}
+.eyebrow{font-family:var(--f-texto);font-weight:500;letter-spacing:.32em;text-transform:uppercase;color:var(--oro)}
+.w{display:inline-block;overflow:hidden;vertical-align:bottom;padding:0 .04em .12em;margin-bottom:-.12em}
+.w>i{display:inline-block;font-style:inherit}
+
+/* ===== Logo ===== */
+.logo{display:inline-flex;flex-direction:column;align-items:flex-start;line-height:1}
+.logo small{font-family:var(--f-texto);font-weight:500;color:var(--crema);letter-spacing:.28em;margin-left:.2em}
+.logo b{white-space:nowrap;font-family:var(--f-logo);font-weight:900;color:var(--rojo);letter-spacing:.02em;text-shadow:0 1px 0 #5a0a0d,0 0 18px rgba(216,31,38,.25)}
+.logo svg{width:100%;height:auto;margin-top:-.35em;overflow:visible}
+.logo i{font-family:var(--f-logo);font-style:italic;font-weight:700;color:var(--crema);align-self:flex-end;margin-top:-.2em}
+
+/* ===== Botones ===== */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;font-family:var(--f-texto);font-weight:500;letter-spacing:.12em;text-transform:uppercase;border-radius:999px;white-space:nowrap}
+.btn-oro{background:var(--grad-oro);background-size:200% 100%;color:#1a1007;box-shadow:0 8px 28px rgba(217,164,65,.28)}
+.btn-linea{border:1px solid var(--oro);color:var(--oro-claro)}
+
+/* ===== Teléfono ===== */
+.phone{position:absolute;left:50%;top:50%;width:390px;height:820px;margin:-410px 0 0 -195px;transform-style:preserve-3d}
+.phone .body{position:absolute;inset:0;border-radius:62px;padding:13px;
+  background:linear-gradient(145deg,#4a3d2e 0%,#17120e 22%,#0c0a08 50%,#2b231b 78%,#5a4a36 100%);
+  box-shadow:inset 0 0 0 1.5px #7a6340,inset 0 0 0 4px #15110d,0 70px 120px -30px rgba(0,0,0,.85),0 0 90px rgba(217,164,65,.12);backface-visibility:hidden}
+.phone .body::before,.phone .body::after{content:"";position:absolute;width:5px;border-radius:3px;background:linear-gradient(90deg,#2a221a,#6b5636)}
+.phone .body::before{left:-4px;top:170px;height:70px;box-shadow:0 95px 0 #4b3d2b}
+.phone .body::after{right:-4px;top:210px;height:110px}
+.scr{position:relative;width:100%;height:100%;border-radius:50px;overflow:hidden;background:var(--negro);isolation:isolate}
+.isl{position:absolute;top:12px;left:50%;width:112px;height:33px;margin-left:-56px;background:#000;border-radius:20px;z-index:20}
+.glare{position:absolute;inset:0;border-radius:50px;pointer-events:none;z-index:21;background:linear-gradient(115deg,rgba(255,255,255,0) 0%,rgba(255,255,255,.13) 42%,rgba(255,255,255,0) 58%);background-size:300% 100%;background-position:var(--g,60%) 0;mix-blend-mode:screen}
+.sb{position:absolute;top:0;left:0;right:0;height:54px;display:flex;align-items:center;justify-content:space-between;padding:6px 34px 0 40px;font-weight:600;font-size:15px;color:#fff;z-index:15;letter-spacing:.02em}
+.sb .ic{display:flex;gap:6px;align-items:center}
+.sb .ic i{display:block;background:#fff;border-radius:2px}
+.flipper{position:absolute;inset:0;transform-style:preserve-3d}
+.face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.face.back{transform:rotateY(180deg)}
+
+/* ===== Pantallas de la app (web móvil de Cocó) ===== */
+.app{position:absolute;inset:0;background:var(--negro);overflow:hidden}
+.ahdr{position:absolute;top:0;left:0;right:0;height:116px;padding-top:54px!important;display:flex;align-items:center;justify-content:space-between;padding:0 20px;background:rgba(11,9,8,.92);border-bottom:1px solid var(--linea);z-index:10}
+.ahdr .logo{width:92px}.ahdr .logo b{font-size:27px}.ahdr .logo small{font-size:6.5px}
+.ahdr .btn{font-size:10px;padding:9px 15px}
+.acont{position:absolute;top:116px;left:0;right:0;padding:0 22px}
+.app h1,.app h2,.app h3{font-family:var(--f-titulo);font-weight:600;line-height:1.06;color:var(--crema)}
+.glow1{position:absolute;right:-140px;top:40px;width:380px;height:380px;background:radial-gradient(circle,rgba(217,164,65,.25),transparent 65%)}
+.glow2{position:absolute;left:-120px;top:420px;width:320px;height:320px;background:radial-gradient(circle,rgba(216,31,38,.2),transparent 65%)}
+
+/* hero */
+.h-logo{margin:30px 0 18px;width:236px}.h-logo b{font-size:84px}.h-logo small{font-size:8.6px}.h-logo i{font-size:15px}
+.app .eb{font-size:10.5px}
+.app h1{font-size:44px;margin-top:10px}
+.app h1 em{font-style:italic;font-weight:500}
+.app .lead{font-size:15.5px;color:var(--tenue);margin-top:14px;line-height:1.5}
+.app .cta{display:flex;gap:10px;margin-top:22px}
+.app .cta .btn{font-size:10.5px;padding:13px 18px}
+.medalla{position:relative;width:250px;height:250px;margin:36px auto 0;display:grid;place-items:center;text-align:center}
+.medalla .aro{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 200deg,#8a5a17,#f6dc93,#d9a441,#8a5a17,#f6dc93,#8a5a17);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 3px))}
+.medalla .dentro{position:absolute;inset:12px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#2b2117,#0e0b09 70%);border:1px solid var(--linea)}
+.medalla .num{position:relative;font-family:var(--f-logo);font-weight:900;font-size:110px;line-height:.85}
+.medalla .nt{position:relative;font-family:var(--f-titulo);font-size:19px;letter-spacing:.3em;text-transform:uppercase;color:var(--crema);margin-top:8px}
+.medalla .ns{position:relative;font-size:9.5px;letter-spacing:.24em;text-transform:uppercase;color:var(--oro);margin-top:6px}
+.datos{display:grid;grid-template-columns:1fr 1fr;margin:30px -22px 0;border-block:1px solid var(--linea);background:var(--negro-2)}
+.dato{padding:18px 6px;text-align:center}
+.dato:nth-child(odd){border-right:1px solid var(--linea)}
+.dato:nth-child(-n+2){border-bottom:1px solid var(--linea)}
+.dato strong{display:block;font-family:var(--f-logo);font-size:30px;font-weight:700}
+.dato span{font-size:9px;letter-spacing:.16em;text-transform:uppercase;color:var(--tenue)}
+
+/* servicios */
+.app h2{font-size:38px;margin-top:8px}
+.servs{display:grid;gap:14px;margin-top:26px}
+.serv{position:relative;display:grid;grid-template-columns:1fr auto;gap:5px 12px;padding:20px 18px;border:1px solid var(--linea);border-radius:18px;background:linear-gradient(160deg,rgba(255,255,255,.04),rgba(255,255,255,0))}
+.serv h3{font-size:24px}
+.serv .precio{font-weight:500;font-size:11px;letter-spacing:.08em;color:var(--oro-claro);align-self:start;padding:4px 11px;border:1px dashed var(--oro);border-radius:999px}
+.serv p{grid-column:1/-1;color:var(--tenue);font-size:13.5px;line-height:1.45}
+.serv .meta{grid-column:1/-1;display:flex;gap:7px;margin-top:4px}
+.chip{font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;padding:4px 10px;border-radius:999px;background:rgba(217,164,65,.12);color:var(--oro)}
+.serv.estrella{border-color:var(--oro);background:radial-gradient(120% 100% at 100% 0%,rgba(217,164,65,.18),transparent 60%),var(--negro-2)}
+.serv.estrella::before{content:"Más pedido";position:absolute;top:-10px;left:18px;background:var(--rojo);color:#fff;font-size:9px;letter-spacing:.2em;text-transform:uppercase;padding:4px 10px;border-radius:999px;font-weight:500}
+
+/* diagnóstico */
+.quote{font-family:var(--f-titulo);font-style:italic;font-weight:500;font-size:33px;line-height:1.12;color:var(--crema);margin-top:20px}
+.quote::before{content:"\201C";display:block;font-family:var(--f-logo);font-size:76px;line-height:.6;color:var(--rojo);margin-bottom:6px;font-style:normal}
+.cite{display:block;margin-top:16px;font-size:10px;letter-spacing:.24em;text-transform:uppercase;color:var(--oro)}
+.pasos{display:grid;gap:18px;margin-top:30px}
+.paso{display:grid;grid-template-columns:46px 1fr;gap:14px;align-items:start}
+.paso .n{display:grid;place-items:center;width:46px;height:46px;border-radius:50%;border:1px solid var(--oro);font-family:var(--f-logo);font-size:20px;color:var(--oro-claro)}
+.paso h3{font-size:22px}
+.paso p{color:var(--tenue);font-size:13px;margin-top:3px;line-height:1.45}
+
+/* chat */
+.chat{position:absolute;inset:0;background:#0b141a}
+.chat .wall{position:absolute;inset:0;opacity:.07;background:radial-gradient(circle at 20% 30%,#fff 1.2px,transparent 1.6px) 0 0/34px 34px,radial-gradient(circle at 70% 70%,#fff 1px,transparent 1.4px) 0 0/26px 26px}
+.chat .top{position:absolute;top:0;left:0;right:0;height:122px;background:#1f2c34;display:flex;align-items:flex-end;padding:0 18px 14px;gap:12px;z-index:5}
+.av{width:46px;height:46px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#2b2117,#0e0b09 70%);border:1.5px solid var(--oro);display:grid;place-items:center;font-family:var(--f-logo);font-weight:900;color:var(--rojo);font-size:13px}
+.chat .nm{color:#e9edef;font-weight:500;font-size:17px}
+.chat .st{color:#8696a0;font-size:12.5px}
+.msgs{position:absolute;left:0;right:0;top:134px;bottom:84px;padding:0 12px;display:flex;flex-direction:column;justify-content:flex-start;gap:9px}
+.day{align-self:center;background:#182229;color:#8696a0;font-size:11px;padding:5px 12px;border-radius:8px;letter-spacing:.06em;text-transform:uppercase}
+.bub{max-width:82%;padding:9px 12px 20px;border-radius:12px;font-size:14.5px;line-height:1.38;color:#e9edef;position:relative;font-weight:400}
+.bub small{position:absolute;right:10px;bottom:5px;font-size:10px;color:rgba(233,237,239,.6)}
+.bub.out{align-self:flex-end;background:#005c4b;border-top-right-radius:3px}
+.bub.in{align-self:flex-start;background:#202c33;border-top-left-radius:3px}
+.bub.in b{color:var(--oro-claro);font-weight:500}
+.typing{align-self:flex-start;background:#202c33;border-radius:12px;padding:12px 16px;display:flex;gap:5px}
+.typing i{width:8px;height:8px;border-radius:50%;background:#8696a0}
+.promo-mini{border-radius:14px;padding:16px;background:linear-gradient(135deg,var(--rojo-osc),var(--rojo) 55%,#6e0b10);position:relative;overflow:hidden;margin-bottom:6px}
+.promo-mini::after{content:"";position:absolute;right:-40px;top:-40px;width:130px;height:130px;border-radius:50%;border:2px solid rgba(246,220,147,.5)}
+.promo-mini .eyebrow{font-size:8.5px;color:var(--oro-claro)}
+.promo-mini h4{font-family:var(--f-titulo);font-weight:600;font-size:27px;line-height:1.02;color:#fff;margin-top:6px}
+.chat .inp{position:absolute;left:10px;right:10px;bottom:22px;height:50px;display:flex;gap:8px;align-items:center}
+.chat .inp div{flex:1;height:48px;border-radius:24px;background:#2a3942;color:#8696a0;font-size:15px;display:flex;align-items:center;padding:0 18px}
+.chat .inp span{width:48px;height:48px;border-radius:50%;background:#00a884;display:grid;place-items:center}
+
+/* agenda */
+.book{position:absolute;inset:0;background:radial-gradient(130% 60% at 100% 0%,rgba(217,164,65,.16),transparent 60%),var(--negro)}
+.book .hd{position:absolute;top:58px;left:22px;right:22px}
+.book .hd h2{font-size:36px}
+.bsec{position:absolute;left:22px;right:22px}
+.lab{font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:var(--tenue);margin-bottom:9px}
+.svsel{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-radius:16px;border:1px solid var(--oro);background:rgba(217,164,65,.08)}
+.svsel b{font-family:var(--f-titulo);font-size:22px;font-weight:600;color:var(--crema)}
+.svsel span{font-size:10px;letter-spacing:.14em;color:var(--oro);text-transform:uppercase}
+.cal{padding:14px;border-radius:18px;border:1px solid var(--linea);background:var(--negro-2)}
+.cal .mes{display:flex;justify-content:space-between;align-items:center;font-family:var(--f-titulo);font-size:22px;color:var(--crema);font-weight:600;margin-bottom:8px}
+.cal .mes span{font-family:var(--f-texto);font-size:16px;color:var(--oro)}
+.grid7{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;row-gap:4px}
+.grid7 .dw{font-size:10px;color:var(--tenue);letter-spacing:.1em;padding-bottom:4px}
+.grid7 .d{position:relative;font-size:14px;height:34px;display:grid;place-items:center;color:var(--texto);font-weight:400}
+.grid7 .d.off{color:#4c4236}
+.grid7 .d .sel{position:absolute;width:34px;height:34px;border-radius:50%;background:var(--grad-oro);z-index:-1;left:50%;top:50%;margin:-17px 0 0 -17px}
+.horas{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.hora{text-align:center;padding:10px 0;border-radius:12px;border:1px solid var(--linea);font-size:14px;font-weight:400}
+.hora.on{background:var(--grad-oro);color:#1a1007;border-color:transparent;font-weight:500}
+.confirm{position:absolute;left:22px;right:22px;bottom:34px;height:58px;font-size:13px}
+.ok{position:absolute;inset:0;background:rgba(11,9,8,.9);display:grid;place-items:center;text-align:center;z-index:30}
+.ok .cir{width:120px;height:120px;border-radius:50%;margin:0 auto 18px;background:radial-gradient(circle at 35% 30%,#2b2117,#0e0b09 70%);border:2px solid var(--oro);display:grid;place-items:center;box-shadow:0 0 60px rgba(217,164,65,.35)}
+.ok h3{font-size:34px}
+.ok p{color:var(--tenue);font-size:14px;margin-top:8px}
+.tap{position:absolute;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;border:2px solid rgba(255,255,255,.85);background:rgba(255,255,255,.22);z-index:40;pointer-events:none}
+
+/* ===== Elementos flotantes del video ===== */
+.card{display:flex;align-items:center;gap:16px;padding:18px 24px 18px 18px;border-radius:22px;background:rgba(24,19,15,.82);border:1px solid var(--linea);box-shadow:0 30px 60px -20px rgba(0,0,0,.8),0 0 0 1px rgba(255,255,255,.03) inset}
+.card .ico{width:54px;height:54px;border-radius:16px;display:grid;place-items:center;font-family:var(--f-logo);font-weight:900;font-size:22px}
+.card strong{display:block;font-family:var(--f-logo);font-size:30px;line-height:1;color:var(--crema)}
+.card small{display:block;font-size:13px;letter-spacing:.16em;text-transform:uppercase;color:var(--tenue);margin-top:6px}
+.pill{padding:14px 26px;border-radius:999px;border:1px solid var(--oro);background:rgba(15,12,9,.85);font-family:var(--f-titulo);font-weight:600;font-size:30px;color:var(--crema);white-space:nowrap;box-shadow:0 20px 40px -14px rgba(0,0,0,.8)}
+.pill em{font-style:normal;color:var(--oro)}
+.big{font-family:var(--f-titulo);font-weight:600;color:var(--crema);line-height:1.02;letter-spacing:-.005em}
+.big em{font-style:italic;font-weight:500}
+.notif{display:flex;gap:14px;align-items:center;width:440px;padding:16px 20px;border-radius:24px;background:rgba(32,44,51,.95);box-shadow:0 30px 60px -10px rgba(0,0,0,.6)}
+.notif .wa{width:50px;height:50px;border-radius:14px;background:#25d366;display:grid;place-items:center;flex:none}
+.notif b{display:block;color:#fff;font-weight:500;font-size:17px}
+.notif span{display:block;color:#c7d0d6;font-size:15px}
+.ring{position:absolute;border-radius:50%;border:2px solid rgba(246,220,147,.55)}
+#iris{position:absolute;inset:0;z-index:2;background:radial-gradient(90% 90% at 30% 40%,#e3272e 0%,var(--rojo) 35%,var(--rojo-osc) 75%,#5e0a0e 100%)}
+#flash{position:absolute;inset:0;background:radial-gradient(circle at 50% 50%,#fff8e6,#f6dc93 40%,rgba(217,164,65,0) 80%);opacity:0;mix-blend-mode:screen;pointer-events:none}
+#vig{position:absolute;inset:0;background:radial-gradient(120% 90% at 50% 50%,transparent 55%,rgba(0,0,0,.55) 100%);pointer-events:none}
+#grain{position:absolute;inset:-40px;opacity:.06;mix-blend-mode:overlay;pointer-events:none}
+.contact{display:flex;align-items:center;gap:14px;font-size:24px;color:var(--crema);font-weight:400;letter-spacing:.02em}
+.contact .ci{width:50px;height:50px;border-radius:50%;border:1px solid var(--oro);display:grid;place-items:center;color:var(--oro)}
+.contact svg{width:24px;height:24px}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <linearGradient id="gOro" x1="0" x2="1" y1="0" y2="0">
+      <stop offset="0" stop-color="#8a5a17"/><stop offset=".3" stop-color="#d9a441"/><stop offset=".5" stop-color="#f6dc93"/><stop offset=".72" stop-color="#d9a441"/><stop offset="1" stop-color="#8a5a17"/>
+    </linearGradient>
+    <symbol id="swoosh" viewBox="0 0 200 46">
+      <path d="M4 10 C 30 40, 80 44, 120 30 C 150 20, 175 10, 196 14 C 170 18, 150 32, 118 40 C 76 50, 28 40, 4 10 Z" fill="url(#gOro)"/>
+      <path d="M22 22 C 60 40, 110 38, 160 18" fill="none" stroke="#fff3cf" stroke-opacity=".55" stroke-width="1.2"/>
+    </symbol>
+    <symbol id="wa" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.8 11.9 11.9 0 0 0 4.6 4c1.7.7 2.4.8 3.2.7a2.8 2.8 0 0 0 1.8-1.3 2.3 2.3 0 0 0 .2-1.3c-.1-.1-.2-.2-.4-.3z"/></symbol>
+  </defs>
+</svg>
+
+<div id="stage">
+  <canvas id="bg" class="full" width="1920" height="1080"></canvas>
+  <div id="iris"></div>
+  <canvas id="fx" class="full" width="1920" height="1080"></canvas>
+
+  <!-- ===== ESCENA 1 · Logo ===== -->
+  <div class="scene" id="s1">
+    <div class="abs" id="s1logo" style="left:0;top:0;width:1920px;height:1080px;display:grid;place-items:center">
+      <div class="logo" id="bigLogo" style="width:900px;align-items:center">
+        <small id="s1small" style="font-size:26px;align-self:center">ALACIADOS BEAUTY SHOP</small>
+        <b id="s1coco" style="font-size:300px;white-space:nowrap;letter-spacing:.03em;text-shadow:none;perspective:900px"><span>C</span><span>O</span><span>C</span><span>O</span></b>
+        <svg viewBox="0 0 200 46" id="s1sw">
+          <path id="s1swFill" d="M4 10 C 30 40, 80 44, 120 30 C 150 20, 175 10, 196 14 C 170 18, 150 32, 118 40 C 76 50, 28 40, 4 10 Z" fill="url(#gOro)"/>
+          <path id="s1swLine" d="M4 10 C 30 40, 80 44, 120 30 C 150 20, 175 10, 196 14" fill="none" stroke="url(#gOro)" stroke-width="2.2" stroke-linecap="round"/>
+          <path d="M22 22 C 60 40, 110 38, 160 18" fill="none" stroke="#fff3cf" stroke-opacity=".55" stroke-width="1.2" id="s1swHi"/>
+        </svg>
+        <i id="s1by" style="font-size:46px;margin-right:30px">By Judy &amp; Jane</i>
+      </div>
+    </div>
+    <div class="abs eyebrow" id="s1loc" style="left:0;width:1920px;top:930px;text-align:center;font-size:22px">Monclova · Coahuila</div>
+  </div>
+
+  <!-- ===== ESCENA 2 · Teléfono con la portada ===== -->
+  <div class="scene" id="s2">
+    <div class="abs" id="s2text" style="left:170px;top:250px;width:860px">
+      <p class="eyebrow" id="s2eb" style="font-size:20px">Monclova, Coahuila</p>
+      <div class="big" id="s2h" style="font-size:124px;margin-top:22px">Especialistas en <em class="oro">alaciados permanentes</em></div>
+      <p id="s2lead" style="font-size:28px;color:var(--tenue);margin-top:34px;max-width:680px;line-height:1.45">Opciones de acuerdo a tu cabello, tus necesidades y tu presupuesto.</p>
+    </div>
+    <div class="phone abs" id="ph2" style="left:1390px">
+      <div class="body"><div class="scr">
+        <div class="app" id="heroApp">
+          <div class="glow1"></div><div class="glow2"></div>
+          <div class="acont" id="heroScroll">
+            <div class="logo h-logo r2"><small>ALACIADOS BEAUTY SHOP</small><b>COCO</b><svg viewBox="0 0 200 46"><use href="#swoosh"/></svg><i>By Judy &amp; Jane</i></div>
+            <p class="eyebrow eb r2">Monclova, Coahuila</p>
+            <h1 class="r2">Especialistas en <em class="oro">alaciados permanentes</em></h1>
+            <p class="lead r2">Te damos opciones de acuerdo a tu cabello, a tus necesidades y a tu presupuesto.</p>
+            <div class="cta r2"><span class="btn btn-oro">Agenda tu cita</span><span class="btn btn-linea">Ver servicios</span></div>
+            <div class="medalla r2"><div class="aro" id="aro2"></div><div class="dentro"></div><div><div class="num oro">11</div><div class="nt">Años</div><div class="ns">haciendo alaciados</div></div></div>
+            <div class="datos r2">
+              <div class="dato"><strong class="oro">11</strong><span>años de experiencia</span></div>
+              <div class="dato"><strong class="oro">12 mil</strong><span>seguidores</span></div>
+              <div class="dato"><strong class="oro">100%</strong><span>la recomienda</span></div>
+              <div class="dato"><strong class="oro">$$</strong><span>a tu presupuesto</span></div>
+            </div>
+          </div>
+          <div class="ahdr"><div class="logo"><small>ALACIADOS BEAUTY SHOP</small><b>COCO</b><svg viewBox="0 0 200 46"><use href="#swoosh"/></svg></div><span class="btn btn-oro">Agendar</span></div>
+        </div>
+        <div class="sb"><span>9:41</span><span class="ic"><i style="width:17px;height:11px"></i><i style="width:24px;height:12px;border-radius:4px"></i></span></div>
+        <div class="isl"></div><div class="glare"></div>
+      </div></div>
+    </div>
+    <div class="abs card" id="s2c1" style="left:1030px;top:300px"><div class="ico" style="background:linear-gradient(135deg,#d81f26,#9e1218);color:#f6dc93">★</div><div><strong class="oro" id="s2n1">100%</strong><small>la recomienda</small></div></div>
+    <div class="abs card" id="s2c2" style="left:1530px;top:700px"><div class="ico" style="background:#1877f2;color:#fff;font-family:var(--f-texto);font-size:30px">f</div><div><strong class="oro" id="s2n2">12 mil</strong><small>seguidores</small></div></div>
+  </div>
+
+  <!-- ===== ESCENA 3 · Tres teléfonos ===== -->
+  <div class="scene" id="s3">
+    <div class="abs" id="s3title" style="left:0;width:1920px;top:40px;text-align:center">
+      <p class="eyebrow" id="s3eb" style="font-size:19px">Servicios</p>
+      <div class="big" id="s3h" style="font-size:78px;margin-top:10px">Cabello lacio, <em class="oro">sano y con brillo</em></div>
+    </div>
+    <div class="abs" id="s3group" style="left:0;top:0;width:1920px;height:1080px;transform-style:preserve-3d">
+      <!-- izquierda: medalla -->
+      <div class="phone abs" id="ph3a" style="top:610px">
+        <div class="body"><div class="scr"><div class="app">
+          <div class="glow1"></div><div class="glow2" style="top:520px"></div>
+          <div class="acont" style="top:70px">
+            <p class="eyebrow eb" style="text-align:center;margin-top:24px">Experiencia</p>
+            <div class="medalla" style="width:290px;height:290px;margin-top:22px"><div class="aro" id="aro3"></div><div class="dentro"></div><div><div class="num oro" id="cnt11" style="font-size:132px">11</div><div class="nt">Años</div><div class="ns">haciendo alaciados</div></div></div>
+            <div class="datos" style="margin-top:40px">
+              <div class="dato"><strong class="oro" id="cntA">11</strong><span>años</span></div>
+              <div class="dato"><strong class="oro" id="cntB">12 mil</strong><span>seguidores</span></div>
+              <div class="dato"><strong class="oro" id="cntC">100%</strong><span>la recomienda</span></div>
+              <div class="dato"><strong class="oro">$$</strong><span>tu presupuesto</span></div>
+            </div>
+          </div>
+        </div><div class="sb"><span>9:41</span><span class="ic"><i style="width:17px;height:11px"></i><i style="width:24px;height:12px;border-radius:4px"></i></span></div><div class="isl"></div><div class="glare"></div></div></div>
+      </div>
+      <!-- derecha: diagnóstico -->
+      <div class="phone abs" id="ph3c" style="top:610px">
+        <div class="body"><div class="scr"><div class="app" style="background:var(--negro-2)">
+          <div class="acont" style="top:70px">
+            <p class="eyebrow eb" style="margin-top:20px">Diagnóstico</p>
+            <p class="quote">No todos los cabellos son candidatos, y decirlo también es profesionalismo.</p>
+            <span class="cite">Judy &amp; Jane · Cocó</span>
+            <div class="pasos">
+              <div class="paso p3"><div class="n">1</div><div><h3>Valoración</h3><p>Revisamos tu cabello y su historial.</p></div></div>
+              <div class="paso p3"><div class="n">2</div><div><h3>Te decimos la verdad</h3><p>Si no es candidato, te damos otra opción.</p></div></div>
+              <div class="paso p3"><div class="n">3</div><div><h3>Tu tratamiento</h3><p>El alaciado que va con tu cabello.</p></div></div>
+            </div>
+          </div>
+        </div><div class="sb"><span>9:41</span><span class="ic"><i style="width:17px;height:11px"></i><i style="width:24px;height:12px;border-radius:4px"></i></span></div><div class="isl"></div><div class="glare"></div></div></div>
+      </div>
+      <!-- centro: servicios -->
+      <div class="phone abs" id="ph3b" style="top:610px">
+        <div class="body"><div class="scr"><div class="app">
+          <div class="glow1" style="top:200px"></div>
+          <div class="acont" id="servScroll" style="padding-bottom:40px">
+            <p class="eyebrow eb" style="margin-top:22px">Servicios</p>
+            <h2>Cabello lacio, sano y con brillo</h2>
+            <div class="servs">
+              <div class="serv estrella s3c"><h3>Alaciado permanente</h3><span class="precio">Precio</span><p>Cabello lacio por meses, sin plancha diaria.</p><div class="meta"><span class="chip">Según largo</span></div></div>
+              <div class="serv s3c"><h3>Keratina</h3><span class="precio">Precio</span><p>Controla el frizz y suaviza sin perder movimiento.</p></div>
+              <div class="serv s3c"><h3>Botox capilar</h3><span class="precio">Precio</span><p>Hidratación profunda para cabello seco o maltratado.</p></div>
+              <div class="serv s3c"><h3>Retoque de raíz</h3><span class="precio">Precio</span><p>Mantén tu alaciado parejo cuando crece el cabello nuevo.</p></div>
+            </div>
+          </div>
+          <div class="ahdr"><div class="logo"><small>ALACIADOS BEAUTY SHOP</small><b>COCO</b><svg viewBox="0 0 200 46"><use href="#swoosh"/></svg></div><span class="btn btn-oro">Agendar</span></div>
+        </div><div class="sb"><span>9:41</span><span class="ic"><i style="width:17px;height:11px"></i><i style="width:24px;height:12px;border-radius:4px"></i></span></div><div class="isl"></div><div class="glare"></div></div></div>
+      </div>
+    </div>
+    <div class="abs pill" id="pl1" style="left:150px;top:420px"><em>◆</em> Alaciado permanente</div>
+    <div class="abs pill" id="pl2" style="left:1460px;top:380px"><em>◆</em> Keratina</div>
+    <div class="abs pill" id="pl3" style="left:180px;top:830px"><em>◆</em> Botox capilar</div>
+    <div class="abs pill" id="pl4" style="left:1420px;top:860px"><em>◆</em> Retoque de raíz</div>
+  </div>
+
+  <!-- ===== ESCENA 4 y 5 · Promo + Agenda (teléfono que gira) ===== -->
+  <div class="scene" id="s45">
+    <div class="abs" id="ringsBox" style="left:0;top:0;width:1920px;height:1080px"></div>
+    <div class="abs" id="s4text" style="left:170px;top:280px;width:980px">
+      <p class="eyebrow" id="s4eb" style="font-size:21px;color:var(--oro-claro)">Promoción del mes</p>
+      <div class="big" id="s4h" style="font-size:150px;color:#fff;margin-top:18px">Noviembre <em>irresistible</em></div>
+      <div id="s4btn" class="btn btn-oro" style="font-size:22px;padding:24px 44px;margin-top:44px">Pedir la promo por WhatsApp</div>
+    </div>
+    <div class="abs" id="s5text" style="left:170px;top:250px;width:900px">
+      <p class="eyebrow" id="s5eb" style="font-size:20px">Agenda en línea</p>
+      <div class="big" id="s5h" style="font-size:128px;margin-top:20px">Tu cita, <em class="oro">en segundos</em></div>
+      <div class="card" id="s5addr" style="margin-top:50px;width:720px;padding:22px 28px">
+        <div class="ico" id="s5pin" style="background:rgba(216,31,38,.15);border:1px solid var(--rojo)"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="#f6dc93" stroke-width="1.8"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg></div>
+        <div><strong style="font-family:var(--f-titulo);font-size:30px;font-weight:600">Rubén Jaramillo 1112-B</strong><small>Col. Independencia · Monclova, Coah.</small></div>
+      </div>
+    </div>
+    <div class="phone abs" id="ph45" style="left:1390px">
+      <div class="flipper" id="flip">
+        <!-- frente: WhatsApp -->
+        <div class="face"><div class="body"><div class="scr">
+          <div class="chat">
+            <div class="wall"></div>
+            <div class="top"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#e9edef" stroke-width="2"><path d="M15 5l-7 7 7 7"/></svg><div class="av">COCO</div><div><div class="nm">Cocó Beauty Shop</div><div class="st" id="chatSt">en línea</div></div></div>
+            <div class="msgs">
+              <span class="day">Hoy</span>
+              <div class="bub out m4" id="m1"><div class="promo-mini"><p class="eyebrow">Promoción del mes</p><h4>Noviembre irresistible</h4></div>Hola, quiero info de la promo Noviembre irresistible<small>10:24 ✓✓</small></div>
+              <div class="typing m4" id="typ"><i></i><i></i><i></i></div>
+              <div class="bub in m4" id="m2">¡Hola, hermosa! Te damos opciones de acuerdo a <b>tu cabello y tu presupuesto</b><small>10:25</small></div>
+              <div class="bub in m4" id="m3">¿Agendamos tu valoración?<small>10:25</small></div>
+            </div>
+            <div class="inp"><div>Mensaje</div><span><svg width="22" height="22" viewBox="0 0 24 24" fill="#fff"><path d="M3 20l18-8L3 4v6l12 2-12 2z"/></svg></span></div>
+          </div>
+          <div class="sb"><span>10:25</span><span class="ic"><i style="width:17px;height:11px"></i><i style="width:24px;height:12px;border-radius:4px"></i></span></div>
+          <div class="isl"></div><div class="glare"></div>
+        </div></div></div>
+        <!-- reverso: agenda -->
+        <div class="face back"><div class="body"><div class="scr">
+          <div class="book">
+            <div class="hd"><p class="eyebrow eb" style="margin-top:18px">Cocó Beauty Shop</p><h2>Agenda tu cita</h2></div>
+            <div class="bsec b5" style="top:178px"><div class="lab">Servicio</div><div class="svsel"><b>Alaciado permanente</b><span>Elegido</span></div></div>
+            <div class="bsec b5" style="top:282px"><div class="cal">
+              <div class="mes">Diciembre 2026 <span>‹ ›</span></div>
+              <div class="grid7" id="grid7"></div>
+            </div></div>
+            <div class="bsec b5" style="top:612px"><div class="lab">Horario</div><div class="horas"><div class="hora" id="hA">10:00</div><div class="hora" id="hB">12:30</div><div class="hora" id="hC">16:00</div></div></div>
+            <div class="btn btn-oro confirm b5" id="cBtn">Confirmar cita</div>
+            <div class="ok" id="okSheet"><div><div class="cir"><svg width="64" height="64" viewBox="0 0 24 24" fill="none"><path id="chk" d="M5 12.5l4.5 4.5L19 7.5" stroke="url(#gOro)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div><h3>¡Cita confirmada!</h3><p>Martes 15 de diciembre · 12:30</p></div></div>
+            <div class="tap" id="tap"></div>
+          </div>
+          <div class="sb"><span>10:26</span><span class="ic"><i style="width:17px;height:11px"></i><i style="width:24px;height:12px;border-radius:4px"></i></span></div>
+          <div class="isl"></div><div class="glare"></div>
+        </div></div></div>
+      </div>
+    </div>
+    <div class="abs notif" id="notif" style="left:1110px;top:120px"><div class="wa"><svg width="30" height="30" style="color:#fff"><use href="#wa"/></svg></div><div><b>Cocó Beauty Shop</b><span>¿Agendamos tu valoración?</span></div></div>
+  </div>
+
+  <!-- ===== ESCENA 6 · Cierre ===== -->
+  <div class="scene" id="s6">
+    <div class="abs" id="s6logoBox" style="left:0;top:120px;width:1920px;display:flex;justify-content:center">
+      <div class="logo" style="width:560px;align-items:center">
+        <small id="s6small" style="font-size:18px;align-self:center">ALACIADOS BEAUTY SHOP</small>
+        <b id="s6coco" style="font-size:200px;text-shadow:0 2px 0 #5a0a0d,0 0 50px rgba(216,31,38,.45)">COCO</b>
+        <svg viewBox="0 0 200 46"><path id="s6sw" d="M4 10 C 30 40, 80 44, 120 30 C 150 20, 175 10, 196 14 C 170 18, 150 32, 118 40 C 76 50, 28 40, 4 10 Z" fill="url(#gOro)"/><path d="M22 22 C 60 40, 110 38, 160 18" fill="none" stroke="#fff3cf" stroke-opacity=".55" stroke-width="1.2"/></svg>
+        <i id="s6by" style="font-size:32px;margin-right:20px">By Judy &amp; Jane</i>
+      </div>
+    </div>
+    <div class="abs big" id="s6tag" style="left:0;width:1920px;top:590px;text-align:center;font-size:60px">Especialistas en <em class="oro">alaciados permanentes</em></div>
+    <div class="abs btn btn-oro" id="s6cta" style="left:760px;top:700px;width:400px;height:78px;font-size:22px">Agenda tu cita</div>
+    <div class="abs" id="s6row" style="left:0;top:870px;width:1920px;display:flex;justify-content:center;gap:70px">
+      <div class="contact c6"><span class="ci"><svg><use href="#wa"/></svg></span>33 3496 0915</div>
+      <div class="contact c6"><span class="ci"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/></svg></span>@cocobeautyshopmonclova</div>
+      <div class="contact c6"><span class="ci"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg></span>Monclova, Coahuila</div>
+    </div>
+  </div>
+
+  <div id="flash"></div>
+  <div id="vig"></div>
+  <canvas id="grain" width="1000" height="580" style="width:2000px;height:1160px"></canvas>
+</div>
+
+<script src="anim.js"></script>
+</body>
+</html>

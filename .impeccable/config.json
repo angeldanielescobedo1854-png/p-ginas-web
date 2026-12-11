@@ -1,0 +1,35 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "dark-glow",
+        "value": "*",
+        "files": [
+          "video-coco/escenas.html"
+        ],
+        "createdAt": "2026-12-11T20:53:25.511Z",
+        "reason": "Claude: glow accents are copied from the source Cocó Beauty Shop artifact's brand styling (logo text-shadow, gold button shadow), and this is a cinematic promo video"
+      },
+      {
+        "rule": "undersized-ui-text",
+        "value": "*",
+        "files": [
+          "video-coco/escenas.html"
+        ],
+        "createdAt": "2026-12-11T21:01:09.428Z",
+        "reason": "Claude: text sits inside phone-screen mockups rendered into a 1080p promo video, sized like a real phone UI; not an interactive page"
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "video-coco/escenas.html"
+        ],
+        "createdAt": "2026-12-11T21:01:09.434Z",
+        "reason": "Claude: text sits inside phone-screen mockups rendered into a 1080p promo video, sized like a real phone UI; not an interactive page"
+      }
+    ]
+  }
+}
