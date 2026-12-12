@@ -173,6 +173,33 @@
         ],
         "createdAt": "2026-12-12T19:10:17.000Z",
         "reason": "Claude: frames of a 1080p promo video that reproduce the source NUVO artifact's own styles (spectrum glows, eyebrow pills, phone-screen UI sizes); not an interactive page"
+      },
+      {
+        "rule": "italic-serif-display",
+        "value": "*",
+        "files": [
+          "video-nuvo/escenas.html"
+        ],
+        "createdAt": "2026-12-12T19:24:16.000Z",
+        "reason": "Claude: video frames that reproduce the NUVO artifact's own hero (Fraunces italic spectrum words, large display headlines sized for a 1080p promo), not a web page"
+      },
+      {
+        "rule": "oversized-h1",
+        "value": "*",
+        "files": [
+          "video-nuvo/escenas.html"
+        ],
+        "createdAt": "2026-12-12T19:24:16.000Z",
+        "reason": "Claude: video frames that reproduce the NUVO artifact's own hero (Fraunces italic spectrum words, large display headlines sized for a 1080p promo), not a web page"
+      },
+      {
+        "rule": "gradient-text",
+        "value": "*",
+        "files": [
+          "video-nuvo/escenas.html"
+        ],
+        "createdAt": "2026-12-12T19:24:16.000Z",
+        "reason": "Claude: video frames that reproduce the NUVO artifact's own hero (Fraunces italic spectrum words, large display headlines sized for a 1080p promo), not a web page"
       }
     ]
   }
