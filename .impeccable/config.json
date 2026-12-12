@@ -101,6 +101,78 @@
         ],
         "createdAt": "2026-12-11T21:28:42.000Z",
         "reason": "Claude: frames of a promo video that reproduce the source Coc\u00f3 Beauty Shop \u00b7 Scroll artifact's own kickers, tracked uppercase labels and backdrop glow; not a reading page"
+      },
+      {
+        "rule": "low-contrast",
+        "value": "*",
+        "files": [
+          "video-nuvo/escenas.html"
+        ],
+        "createdAt": "2026-12-12T19:10:17.000Z",
+        "reason": "Claude: frames of a 1080p promo video that reproduce the source NUVO artifact's own styles (spectrum glows, eyebrow pills, phone-screen UI sizes); not an interactive page"
+      },
+      {
+        "rule": "dark-glow",
+        "value": "*",
+        "files": [
+          "video-nuvo/escenas.html"
+        ],
+        "createdAt": "2026-12-12T19:10:17.000Z",
+        "reason": "Claude: frames of a 1080p promo video that reproduce the source NUVO artifact's own styles (spectrum glows, eyebrow pills, phone-screen UI sizes); not an interactive page"
+      },
+      {
+        "rule": "tiny-text",
+        "value": "*",
+        "files": [
+          "video-nuvo/escenas.html"
+        ],
+        "createdAt": "2026-12-12T19:10:17.000Z",
+        "reason": "Claude: frames of a 1080p promo video that reproduce the source NUVO artifact's own styles (spectrum glows, eyebrow pills, phone-screen UI sizes); not an interactive page"
+      },
+      {
+        "rule": "undersized-ui-text",
+        "value": "*",
+        "files": [
+          "video-nuvo/escenas.html"
+        ],
+        "createdAt": "2026-12-12T19:10:17.000Z",
+        "reason": "Claude: frames of a 1080p promo video that reproduce the source NUVO artifact's own styles (spectrum glows, eyebrow pills, phone-screen UI sizes); not an interactive page"
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "video-nuvo/escenas.html"
+        ],
+        "createdAt": "2026-12-12T19:10:17.000Z",
+        "reason": "Claude: frames of a 1080p promo video that reproduce the source NUVO artifact's own styles (spectrum glows, eyebrow pills, phone-screen UI sizes); not an interactive page"
+      },
+      {
+        "rule": "wide-tracking",
+        "value": "*",
+        "files": [
+          "video-nuvo/escenas.html"
+        ],
+        "createdAt": "2026-12-12T19:10:17.000Z",
+        "reason": "Claude: frames of a 1080p promo video that reproduce the source NUVO artifact's own styles (spectrum glows, eyebrow pills, phone-screen UI sizes); not an interactive page"
+      },
+      {
+        "rule": "kicker-above-heading",
+        "value": "*",
+        "files": [
+          "video-nuvo/escenas.html"
+        ],
+        "createdAt": "2026-12-12T19:10:17.000Z",
+        "reason": "Claude: frames of a 1080p promo video that reproduce the source NUVO artifact's own styles (spectrum glows, eyebrow pills, phone-screen UI sizes); not an interactive page"
+      },
+      {
+        "rule": "radial-halo",
+        "value": "*",
+        "files": [
+          "video-nuvo/escenas.html"
+        ],
+        "createdAt": "2026-12-12T19:10:17.000Z",
+        "reason": "Claude: frames of a 1080p promo video that reproduce the source NUVO artifact's own styles (spectrum glows, eyebrow pills, phone-screen UI sizes); not an interactive page"
       }
     ]
   }

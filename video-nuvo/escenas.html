@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>NUVO · escenas del video</title>
+<link rel="stylesheet" href="fonts/fonts.css">
+<style>
+:root{
+  --bg:#07040e; --ink:#f3f1ec; --muted:#b3aac4; --line:rgba(255,255,255,.16); --sel:#4d8dff;
+  --disp:"Fraunces",Georgia,serif; --body:"Inter",system-ui,sans-serif; --mono:"JetBrains Mono",ui-monospace,monospace;
+  --spectrum:linear-gradient(100deg,#ffffff 0%,#ffb3d9 14%,#ff8f6b 26%,#ffe27a 38%,#9cf5a8 50%,#7fd8ff 62%,#b49bff 74%,#ffb3d9 86%,#ffffff 100%);
+  --spectrum-deep:linear-gradient(100deg,#e0457b 0%,#f06a3b 20%,#e0a000 38%,#2fae5b 55%,#1f8fd6 72%,#6b4fe0 88%,#e0457b 100%);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1920px;height:1080px;overflow:hidden;background:#000}
+#stage{position:relative;width:1920px;height:1080px;overflow:hidden;background:var(--bg);font-family:var(--body);color:var(--ink);-webkit-font-smoothing:antialiased}
+.abs{position:absolute}
+.scene{position:absolute;inset:0;perspective:1900px;transform-origin:50% 50%}
+canvas.full{position:absolute;inset:0;width:1920px;height:1080px}
+#s1,#s2{z-index:1}#s3{z-index:2}#s4{z-index:3}#s5{z-index:4}#s6{z-index:5}
+#fx{z-index:8;pointer-events:none}#flash,#vig,#grain{z-index:9}
+#flash{position:absolute;inset:0;background:#fff;opacity:0}
+#vig{position:absolute;inset:0;background:radial-gradient(ellipse 75% 70% at 50% 50%,transparent 55%,rgba(0,0,0,.55) 100%)}
+#grain{position:absolute;left:-40px;top:-40px;width:2000px;height:1160px;opacity:.06;mix-blend-mode:overlay;image-rendering:pixelated}
+
+/* letras */
+.w{display:inline-block;vertical-align:bottom;padding:0 .04em .14em;margin-bottom:-.14em;white-space:nowrap}
+.w>i{display:inline-block;font-style:inherit}
+.ch{display:inline-block}
+.spec{font-style:italic;background:var(--spectrum);background-size:180% 100%;-webkit-background-clip:text;background-clip:text;color:transparent}
+.spec .ch{background:inherit;-webkit-background-clip:text;background-clip:text;color:transparent}
+.spec-deep{font-style:italic;background:var(--spectrum-deep);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent}
+
+/* piezas comunes */
+.pill{display:inline-flex;align-items:center;gap:14px;height:52px;padding:0 24px 0 20px;border:1px solid var(--line);border-radius:999px;background:rgba(5,10,8,.6);font:500 21px var(--body);color:#d8ddda;white-space:nowrap}
+.dot{width:12px;height:12px;border-radius:50%;background:#9cf5a8;box-shadow:0 0 12px #9cf5a8}
+.btn{position:relative;isolation:isolate;display:inline-flex;align-items:center;gap:12px;height:76px;padding:0 38px;border-radius:999px;background:#fff;color:#07100c;font:600 25px var(--body);white-space:nowrap}
+.btn::before{content:"";position:absolute;inset:-3px;border-radius:inherit;background:var(--spectrum);background-size:200% 100%;filter:blur(18px);opacity:.55;z-index:-1}
+.btn svg{width:26px;height:26px}
+.btn.ghost{background:rgba(12,18,15,.7);color:var(--ink);border:1px solid var(--line)}
+.btn.ghost::before{display:none}
+.logo-m{background:url(img/logo@8x.png) center/contain no-repeat}
+
+/* ---------- 1 ---------- */
+#s1bg{position:absolute;inset:0;background:var(--bg)}
+#beam1{left:-400px;top:300px;width:2600px;height:170px;background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.18) 55%,rgba(255,255,255,.55) 85%,rgba(255,255,255,0));filter:blur(28px);mix-blend-mode:screen;transform-origin:100% 50%}
+#s1mark{left:760px;top:250px;width:400px;height:400px}
+#s1mark .logo-m{position:absolute;inset:0}
+#s1mark .ca{mix-blend-mode:screen}
+#s1word{left:0;width:1920px;top:690px;text-align:center;font:600 120px/1 var(--body);letter-spacing:.18em;padding-left:.18em}
+#s1sub{left:0;width:1920px;top:845px;text-align:center;font:400 30px var(--body);color:var(--muted);letter-spacing:.02em}
+
+/* ---------- 2 ---------- */
+#s2bg{position:absolute;inset:0;background:var(--bg)}
+#glow2{position:absolute;inset:0}
+#stageG{left:1040px;top:90px;width:680px;height:912px}
+#glassImg{position:absolute;inset:0;background:url(img/glass.jpg) center/cover;filter:brightness(1.22) contrast(1.15) saturate(1.15);-webkit-mask-image:radial-gradient(ellipse 52% 50% at 56% 50%,#000 50%,transparent 92%);mask-image:radial-gradient(ellipse 52% 50% at 56% 50%,#000 50%,transparent 92%)}
+#beam2{left:-200px;top:160px;width:1700px;height:150px;background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.2) 55%,rgba(255,255,255,.5) 85%,rgba(255,255,255,0));filter:blur(26px);mix-blend-mode:screen;transform-origin:100% 50%}
+#s2pill{left:150px;top:170px}
+#s2h{left:150px;top:262px;width:980px;font:400 112px/1.02 var(--disp);letter-spacing:-.03em}
+#s2lead{left:150px;top:640px;width:760px;font:400 28px/1.5 var(--body);color:var(--muted)}
+#s2btns{left:150px;top:770px;display:flex;gap:18px}
+#s2facts{left:150px;top:900px;width:860px;display:flex;gap:70px;border-top:1px solid var(--line);padding-top:26px}
+#s2facts div{display:flex;flex-direction:column}
+#s2facts strong{font:500 46px/1.1 var(--disp);letter-spacing:-.02em}
+#s2facts span{font:400 20px var(--body);color:var(--muted)}
+#s2facts strong span{font:inherit;color:inherit}
+
+/* ---------- 3 ---------- */
+#s3bg{position:absolute;inset:0;background:var(--bg)}
+#grid3{position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.045) 1px,transparent 1px);background-size:64px 64px;-webkit-mask-image:radial-gradient(ellipse 85% 75% at 50% 40%,#000 25%,transparent 80%);mask-image:radial-gradient(ellipse 85% 75% at 50% 40%,#000 25%,transparent 80%)}
+#s3top{position:absolute;left:560px;top:0;width:800px;height:1px;background:var(--spectrum);opacity:.6}
+#s3pill{left:160px;top:110px}
+#s3h{left:160px;top:190px;width:1080px;font:400 76px/1.04 var(--disp);letter-spacing:-.03em}
+#s3lead{left:1280px;top:236px;width:480px;font:400 24px/1.55 var(--body);color:var(--muted)}
+.card{position:absolute;width:520px;height:262px}
+.card .body{position:absolute;inset:0;border-radius:22px;border:1px solid var(--line);background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.02));padding:26px 28px 24px;display:flex;flex-direction:column;overflow:hidden}
+.card .body::after{content:"";position:absolute;top:0;left:28px;right:28px;height:1px;background:linear-gradient(90deg,transparent,rgba(var(--rgb),.95),transparent);opacity:.6}
+.card .glowc{position:absolute;inset:0;border-radius:22px;background:radial-gradient(360px circle at 20% 0%,rgba(var(--rgb),.22),transparent 65%)}
+.card .top{display:flex;justify-content:space-between;align-items:center;position:relative}
+.card .num{font:500 17px/1 var(--mono);letter-spacing:.08em;color:var(--muted)}
+.card .ico{width:58px;height:58px;display:grid;place-items:center;border-radius:16px;color:rgb(var(--rgb));background:rgba(var(--rgb),.1);border:1px solid rgba(var(--rgb),.3);position:relative}
+.card .ico svg{width:30px;height:30px}
+.card .main{margin-top:auto;position:relative}
+.card h3{font:500 29px/1.15 var(--disp);letter-spacing:-.02em;margin-bottom:8px;white-space:nowrap}
+.card p{font:400 19px/1.45 var(--body);color:var(--muted)}
+.card .chips{display:flex;gap:8px;margin-top:14px;position:relative}
+.card .chips span{font:400 15px/1 var(--body);padding:7px 12px;border-radius:999px;border:1px solid var(--line);background:rgba(5,10,8,.5);color:#cfd6d2}
+.sel{position:absolute;left:-7px;top:-7px;border:2px solid var(--sel);background:rgba(77,141,255,.07)}
+.sel i{position:absolute;width:12px;height:12px;background:#fff;border:2px solid var(--sel);border-radius:2px}
+.sel i:nth-child(1){left:-7px;top:-7px}.sel i:nth-child(2){right:-7px;top:-7px}.sel i:nth-child(3){left:-7px;bottom:-7px}.sel i:nth-child(4){right:-7px;bottom:-7px}
+.sel b{position:absolute;left:50%;top:100%;transform:translate(-50%,10px);padding:5px 10px;border-radius:7px;background:var(--sel);color:#fff;font:600 15px/1 var(--mono);white-space:nowrap}
+.cur{position:absolute;left:0;top:0;z-index:30}
+.cur svg{display:block;width:30px;height:30px;filter:drop-shadow(0 3px 6px rgba(0,0,0,.6))}
+.cur span{position:absolute;left:22px;top:27px;padding:6px 11px;border-radius:9px 9px 9px 3px;color:#07100c;font:600 16px/1 var(--body);white-space:nowrap;box-shadow:0 5px 16px rgba(0,0,0,.45)}
+.cur .ping{position:absolute;left:-18px;top:-18px;width:44px;height:44px;border-radius:50%;border:3px solid currentColor;opacity:0}
+.guide{position:absolute;background:rgba(77,141,255,.6)}
+#scan{top:0;bottom:0;width:2px;background:#ff3b4e;box-shadow:0 0 18px 2px rgba(255,59,78,.75);opacity:0}
+
+/* ---------- 4 ---------- */
+#s4bg{position:absolute;inset:0;background:radial-gradient(60% 45% at 50% 88%,rgba(107,42,148,.34),transparent 70%),linear-gradient(180deg,#07040e,#170c26)}
+#brain{left:614px;top:250px;width:692px;height:851px}
+#s4eb{left:0;width:1920px;top:92px;text-align:center;font:600 18px/1 var(--mono);letter-spacing:.26em;color:#ffe27a;text-transform:uppercase}
+#s4sub{left:460px;width:1000px;top:136px;text-align:center;font:400 25px/1.5 var(--body);color:#b3aac4}
+#s4t{left:0;width:1920px;top:420px;text-align:center;font:600 104px/1.06 var(--disp);letter-spacing:-.02em;color:#fff;mix-blend-mode:difference}
+#s4t .ln{display:block;white-space:nowrap}
+#s4t .big{font-size:1.5em;font-style:italic;font-weight:500;line-height:1}
+.tag4{top:990px;font:600 18px/1 var(--mono);letter-spacing:.26em;text-transform:uppercase}
+#dna{z-index:2}
+#s4cap{left:0;width:1920px;top:780px;text-align:center;font:500 64px/1.1 var(--disp);color:#f3f1ec}
+#s4cap2{left:0;width:1920px;top:870px;text-align:center;font:400 26px var(--body);color:#b3aac4}
+
+/* ---------- 5 ---------- */
+#s5bg{position:absolute;inset:0;background:radial-gradient(50% 50% at 75% 40%,rgba(150,90,210,.22),transparent 70%),radial-gradient(40% 40% at 20% 85%,rgba(127,216,255,.10),transparent 70%),var(--bg)}
+#s5pill{left:140px;top:150px}
+#s5h{left:140px;top:232px;width:760px;font:400 92px/1.04 var(--disp);letter-spacing:-.03em}
+#s5lead{left:140px;top:450px;width:620px;font:400 25px/1.5 var(--body);color:var(--muted)}
+#steps{left:140px;top:600px;width:620px;display:grid;gap:30px}
+#steps .st{display:flex;gap:22px;align-items:baseline}
+#steps .st em{font:500 20px/1 var(--mono);font-style:normal;color:#9cf5a8}
+#steps .st b{display:block;font:500 30px/1.2 var(--disp);color:var(--ink)}
+#steps .st small{display:block;font:400 20px/1.4 var(--body);color:var(--muted);margin-top:4px}
+.phone{position:absolute;width:390px;height:820px}
+.phone .body{position:absolute;inset:0;border-radius:62px;background:linear-gradient(145deg,#3a3646,#14111b 40%,#0a0810);box-shadow:inset 0 0 0 2px rgba(255,255,255,.14),0 60px 90px -30px rgba(0,0,0,.95),0 0 90px -30px rgba(180,155,255,.45)}
+.phone .scr{position:absolute;inset:13px;border-radius:50px;overflow:hidden;background:#07040e}
+.phone .isl{position:absolute;left:50%;top:13px;width:118px;height:34px;margin-left:-59px;border-radius:20px;background:#000;z-index:20}
+.phone .sb{position:absolute;left:30px;right:30px;top:18px;display:flex;justify-content:space-between;font:600 16px var(--body);color:#fff;z-index:19}
+.phone .glare{position:absolute;inset:13px;border-radius:50px;background:linear-gradient(115deg,transparent calc(var(--g,50%) - 18%),rgba(255,255,255,.12) var(--g,50%),transparent calc(var(--g,50%) + 14%));z-index:25;pointer-events:none}
+.app{position:absolute;inset:0;padding:66px 22px 0}
+.anav{display:flex;justify-content:space-between;align-items:center;height:44px;border-bottom:1px solid rgba(255,255,255,.08);margin:0 -22px;padding:0 22px}
+.anav .lg{display:flex;align-items:center;gap:8px;font:600 16px var(--body);letter-spacing:.06em}
+.anav .lg i{width:22px;height:22px}
+.anav .mini{height:30px;padding:0 13px;border-radius:999px;background:#fff;color:#07100c;font:600 11.5px/30px var(--body)}
+.a-lbl{margin-top:24px;font:500 13px var(--body);color:var(--muted)}
+.a-h{font:400 30px/1.08 var(--disp);letter-spacing:-.02em;margin-top:8px}
+.a-in{margin-top:14px;height:64px;display:flex;align-items:center;gap:10px;padding:0 16px;border-radius:16px;border:1px solid var(--line);background:rgba(255,255,255,.04);font:400 34px var(--disp)}
+.a-in small{margin-left:auto;font:500 12px var(--body);color:var(--muted)}
+.caret{display:inline-block;width:2px;height:34px;background:#fff;box-shadow:0 0 8px #fff;vertical-align:middle}
+.a-res{margin-top:14px;padding:16px;border-radius:16px;border:1px solid rgba(255,143,107,.5);background:radial-gradient(260px circle at 0 0,rgba(255,143,107,.16),transparent 60%),rgba(255,255,255,.03)}
+.a-res h4{font:500 21px var(--disp)}
+.a-res .rg{font:500 13px var(--mono);color:#ff8f6b;margin:6px 0 10px}
+.a-res ul{list-style:none;display:grid;gap:7px;font:400 13px/1.35 var(--body);color:#d8ddda}
+.a-res li::before{content:"✓  ";color:#ff8f6b;font-weight:700}
+.a-btn{margin-top:14px;height:50px;border-radius:999px;background:#fff;color:#07100c;display:flex;align-items:center;justify-content:center;gap:8px;font:600 15px var(--body);position:relative}
+.a-btn::before{content:"";position:absolute;inset:-2px;border-radius:inherit;background:var(--spectrum);filter:blur(12px);opacity:.45;z-index:-1}
+.tap{position:absolute;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;background:rgba(255,255,255,.35);border:2px solid rgba(255,255,255,.9);z-index:40;opacity:0}
+/* chat */
+.chat{position:absolute;inset:0;background:#0b141a}
+.chat .hd{position:absolute;left:0;right:0;top:0;height:118px;padding:62px 18px 0;background:#1f2c34;display:flex;align-items:center;gap:12px}
+.chat .av{width:42px;height:42px;border-radius:50%;background:#07040e;display:grid;place-items:center;border:1px solid rgba(255,255,255,.2)}
+.chat .av i{width:26px;height:26px}
+.chat .nm b{display:block;font:600 17px var(--body);color:#e9edef}
+.chat .nm span{font:400 13px var(--body);color:#8fa3ad}
+.chat .body2{position:absolute;left:0;right:0;top:118px;bottom:78px;padding:18px 14px;display:flex;flex-direction:column;gap:12px;background:radial-gradient(circle at 20% 20%,rgba(255,255,255,.025) 1px,transparent 1.5px) 0 0/18px 18px,#0b141a}
+.bub{max-width:82%;padding:10px 12px 8px;border-radius:12px;font:400 15.5px/1.38 var(--body);color:#e9edef;position:relative}
+.bub small{display:block;text-align:right;font:400 11px var(--body);color:rgba(233,237,239,.6);margin-top:4px}
+.bub.out{align-self:flex-end;background:#005c4b;border-top-right-radius:3px}
+.bub.in{align-self:flex-start;background:#202c33;border-top-left-radius:3px}
+.bub.day{align-self:center;background:#182229;color:#8fa3ad;font-size:12px;padding:6px 12px;border-radius:8px}
+.typing{align-self:flex-start;background:#202c33;border-radius:12px;padding:12px 14px;display:flex;gap:5px}
+.typing i{width:8px;height:8px;border-radius:50%;background:#8fa3ad}
+.chat .ft{position:absolute;left:0;right:0;bottom:0;height:78px;padding:12px 12px 22px;display:flex;gap:10px;background:#0b141a}
+.chat .ft div{flex:1;border-radius:22px;background:#202c33;font:400 15px/44px var(--body);color:#8fa3ad;padding:0 16px}
+.chat .ft span{width:44px;height:44px;border-radius:50%;background:#00a884}
+
+/* ---------- 6 ---------- */
+#s6bg{position:absolute;inset:0;background:linear-gradient(180deg,#3d7fb4 0%,#6ca5cd 42%,#a8cbe1 74%,#d3e3ee 100%)}
+#clouds{position:absolute;inset:0}
+#s6mark{left:885px;top:118px;width:150px;height:150px;filter:drop-shadow(0 10px 24px rgba(15,45,85,.45))}
+#s6word{left:0;width:1920px;top:290px;text-align:center;font:600 34px/1 var(--body);letter-spacing:.42em;padding-left:.42em;color:#fff;text-shadow:0 4px 18px rgba(15,45,85,.35)}
+#s6h{left:0;width:1920px;top:370px;text-align:center;font:400 132px/1.02 var(--disp);letter-spacing:-.03em;color:#0f2742}
+#s6lead{left:0;width:1920px;top:540px;text-align:center;font:400 30px var(--body);color:#1e4469}
+#s6cta{left:0;width:1920px;top:620px;display:flex;justify-content:center}
+#s6cta .btn{height:88px;font-size:28px;padding:0 44px;box-shadow:0 20px 40px -18px rgba(15,45,85,.6)}
+#s6row{left:0;width:1920px;top:780px;display:flex;justify-content:center;gap:28px}
+#s6row .f6{display:flex;align-items:center;gap:12px;height:58px;padding:0 24px;border-radius:999px;background:rgba(255,255,255,.55);border:1px solid rgba(255,255,255,.8);font:500 21px var(--body);color:#14304f;box-shadow:0 10px 24px -14px rgba(15,45,85,.5)}
+#s6row .f6 b{font:500 26px var(--disp);color:#0f2742}
+#s6hours{left:0;width:1920px;top:890px;text-align:center;font:500 21px/1.6 var(--body);color:#183a5c}
+</style>
+</head>
+<body>
+<div id="stage">
+  <svg width="0" height="0" style="position:absolute"><defs>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="cursor" viewBox="0 0 24 24"><path d="M3 2.5l17 7.2-7.3 1.9-2 7.4z" stroke="#fff" stroke-width="1.3" stroke-linejoin="round"/></symbol>
+  </defs></svg>
+
+  <!-- 1 · logo -->
+  <section class="scene" id="s1">
+    <div id="s1bg"></div>
+    <div class="abs" id="beam1"></div>
+    <div class="abs" id="s1mark">
+      <div class="logo-m ca" id="caR" style="filter:drop-shadow(0 0 0 #f00)"></div>
+      <div class="logo-m ca" id="caB"></div>
+      <div class="logo-m" id="s1logo"></div>
+    </div>
+    <div class="abs" id="s1word">NUVO</div>
+    <div class="abs" id="s1sub">Páginas web para negocios</div>
+  </section>
+
+  <!-- 2 · portada -->
+  <section class="scene" id="s2">
+    <div id="s2bg"></div>
+    <canvas class="full" id="glow2" width="1920" height="1080"></canvas>
+    <div class="abs" id="beam2"></div>
+    <div class="abs" id="stageG"><div id="glassImg"></div></div>
+    <div class="abs pill" id="s2pill"><span class="dot"></span>Agenda abierta · Diciembre 2026</div>
+    <h1 class="abs" id="s2h">Páginas web tan claras que se ve <span class="spec">todo lo que vales</span>.</h1>
+    <p class="abs" id="s2lead">Diseñamos sitios transparentes, rápidos y memorables. Tus clientes entienden lo que ofreces en segundos y te escriben en un clic.</p>
+    <div class="abs" id="s2btns">
+      <span class="btn" id="b1">Quiero mi página web <svg><use href="#arrow"/></svg></span>
+      <span class="btn ghost" id="b2">Ver trabajos</span>
+    </div>
+    <div class="abs" id="s2facts">
+      <div><strong><span id="f1">7</span> días</strong><span>de idea a sitio en línea</span></div>
+      <div><strong><span id="f2">100</span>%</strong><span>adaptada a celular</span></div>
+      <div><strong><span id="f3">1</span> clic</strong><span>a tu WhatsApp</span></div>
+    </div>
+  </section>
+
+  <!-- 3 · servicios que se arman solos -->
+  <section class="scene" id="s3">
+    <div id="s3bg"></div><div id="grid3"></div><div id="s3top"></div>
+    <div class="abs" id="guides"></div>
+    <div class="abs pill" id="s3pill"><span class="dot" style="background:#7fd8ff;box-shadow:0 0 12px #7fd8ff"></span>Servicios</div>
+    <h2 class="abs" id="s3h">Todo lo que tu negocio necesita para verse y <span class="spec">vender</span>.</h2>
+    <p class="abs" id="s3lead">Armamos cada página a la medida de tu negocio. La dejamos funcionando en días, no en meses.</p>
+    <div class="abs" id="cards" style="left:0;top:0"></div>
+    <div class="abs" id="scan"></div>
+    <div class="abs" id="curs" style="left:0;top:0"></div>
+  </section>
+
+  <!-- 4 · cerebro -->
+  <section class="scene" id="s4">
+    <div id="s4bg"></div>
+    <div class="abs" id="s4eb">Tu negocio también piensa</div>
+    <p class="abs" id="s4sub">Un lado crea y el otro ordena: tu página piensa, responde y vende por ti, hasta cuando estás dormido.</p>
+    <canvas class="abs" id="brain" width="692" height="851"></canvas>
+    <div class="abs" id="s4t"><span class="ln">Tu página es el</span><span class="ln big">cerebro</span><span class="ln">de tu negocio.</span></div>
+    <div class="abs tag4" id="tagL" style="left:470px;color:#ffb3d9">Crea</div>
+    <div class="abs tag4" id="tagR" style="left:1340px;color:rgba(243,241,236,.85)">Ordena</div>
+    <canvas class="full" id="dna" width="1920" height="1080"></canvas>
+    <div class="abs" id="s4cap" style="z-index:3">Cada negocio tiene su propio <span class="spec">ADN</span>.</div>
+    <div class="abs" id="s4cap2" style="z-index:3">Lo convertimos en una página que lo muestra.</div>
+  </section>
+
+  <!-- 5 · precios y WhatsApp -->
+  <section class="scene" id="s5">
+    <div id="s5bg"></div>
+    <div class="abs pill" id="s5pill"><span class="dot" style="background:#ff8f6b;box-shadow:0 0 12px #ff8f6b"></span>Precios</div>
+    <h2 class="abs" id="s5h">Precios claros, <span class="spec">sin sorpresas</span>.</h2>
+    <p class="abs" id="s5lead">Escribe cuánto quieres pagar y te digo qué incluye tu página.</p>
+    <div class="abs" id="steps">
+      <div class="st"><em>01</em><div><b>Me cuentas de tu negocio</b><small>Qué haces y qué quieres lograr.</small></div></div>
+      <div class="st"><em>02</em><div><b>Te mando tu cotización</b><small>Clara, con el total en pesos.</small></div></div>
+      <div class="st"><em>03</em><div><b>Armamos tu página</b><small>Lista en unos 7 días.</small></div></div>
+    </div>
+    <div class="phone" id="phA" style="left:860px;top:150px">
+      <div class="body"></div>
+      <div class="scr">
+        <div class="sb"><span>10:24</span><span>● ● ▮</span></div>
+        <div class="app">
+          <div class="anav"><span class="lg"><i class="logo-m"></i>NUVO</span><span class="mini">Cotizar</span></div>
+          <p class="a-lbl">Precios claros, sin sorpresas</p>
+          <p class="a-h">¿Cuánto quieres pagar por tu página?</p>
+          <div class="a-in">$ <span id="amt"></span><span class="caret" id="caretA"></span><small>MXN</small></div>
+          <div class="a-res" id="res">
+            <h4>Página completa</h4>
+            <p class="rg">$2,001 – $4,000 MXN</p>
+            <ul><li>Galería o catálogo con fotos y precios</li><li>Animaciones al bajar por la página</li><li>Pedidos o mensajes por WhatsApp</li><li>Secciones de servicios y reseñas</li></ul>
+          </div>
+          <div class="a-btn" id="cotBtn">Cotizar esto <svg width="16" height="16"><use href="#arrow"/></svg></div>
+        </div>
+      </div>
+      <div class="isl"></div><div class="glare"></div>
+      <div class="tap" id="tapA"></div>
+    </div>
+    <div class="phone" id="phB" style="left:1390px;top:120px">
+      <div class="body"></div>
+      <div class="scr">
+        <div class="sb"><span>10:24</span><span>● ● ▮</span></div>
+        <div class="chat">
+          <div class="hd"><span class="av"><i class="logo-m"></i></span><span class="nm"><b>NUVO</b><span id="stat">en línea</span></span></div>
+          <div class="body2">
+            <span class="bub day">Hoy</span>
+            <div class="bub out" id="m1">Hola, quiero mi página web. Mi presupuesto es de $2,500 MXN.<small>10:24 ✓✓</small></div>
+            <div class="typing" id="typ"><i></i><i></i><i></i></div>
+            <div class="bub in" id="m2">¡Hola! Te mando tu cotización: clara y con el total en pesos.<small>10:24</small></div>
+            <div class="bub in" id="m3">Tu página queda lista en unos 7 días.<small>10:25</small></div>
+          </div>
+          <div class="ft"><div>Mensaje</div><span></span></div>
+        </div>
+      </div>
+      <div class="isl"></div><div class="glare"></div>
+    </div>
+  </section>
+
+  <!-- 6 · cierre -->
+  <section class="scene" id="s6">
+    <div id="s6bg"></div>
+    <canvas class="full" id="clouds" width="1920" height="1080"></canvas>
+    <div class="abs logo-m" id="s6mark"></div>
+    <div class="abs" id="s6word">NUVO</div>
+    <h2 class="abs" id="s6h">Tu negocio, <span class="spec-deep">bien visto</span>.</h2>
+    <p class="abs" id="s6lead">Páginas web claras, rápidas y adaptadas a celular.</p>
+    <div class="abs" id="s6cta"><span class="btn">Cotiza por WhatsApp · 866 135 2460 <svg><use href="#arrow"/></svg></span></div>
+    <div class="abs" id="s6row">
+      <div class="f6"><b>7 días</b>de idea a sitio en línea</div>
+      <div class="f6"><b>100%</b>adaptada a celular</div>
+      <div class="f6"><b>1 clic</b>a tu WhatsApp</div>
+    </div>
+    <p class="abs" id="s6hours">Lunes a viernes 9:30 a.m. – 7:00 p.m. · Sábado y domingo 1:00 – 8:00 p.m.</p>
+  </section>
+
+  <canvas class="full" id="fx" width="1920" height="1080"></canvas>
+  <div id="flash"></div>
+  <div id="vig"></div>
+  <canvas id="grain" width="1000" height="580"></canvas>
+</div>
+<script src="anim.js"></script>
+</body>
+</html>
