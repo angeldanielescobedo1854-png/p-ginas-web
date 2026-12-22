@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mi bandeja de botanas</title>
-<meta name="claude:search" content="Bandeja interactiva de botanas mexicanas: se arrastran papas, galletas, pastelitos, dulces, gomitas y bebidas desde una zona blanca a la izquierda hasta una charola negra, y arriba se suma el total en pesos mexicanos. Calculadora de antojos, armador de charola de snacks, snack tray builder.">
+<meta name="claude:search" content="Bandeja interactiva de botanas mexicanas: se arrastran papas, galletas, pastelitos, dulces, gomitas y bebidas desde una zona blanca a la izquierda hasta una charola negra, para armar tu charola de antojos. Armador de charola de snacks, snack tray builder.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700&family=Lilita+One&display=swap" rel="stylesheet">
@@ -18,7 +18,7 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manip
 :focus-visible{outline:3px solid #ffd400;outline-offset:2px}
 img{-webkit-user-drag:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;pointer-events:none}
 
-.app{height:100dvh;display:grid;grid-template:auto minmax(0,1fr) auto/minmax(300px,36%) minmax(0,1fr);grid-template-areas:"zona arriba" "zona mesa" "zona pie"}
+.app{height:100dvh;display:grid;grid-template:auto minmax(0,1fr)/minmax(300px,36%) minmax(0,1fr);grid-template-areas:"zona arriba" "zona mesa"}
 
 /* Zona blanca de productos */
 .zona{grid-area:zona;background:#fff;color:var(--tinta);display:flex;flex-direction:column}
@@ -29,28 +29,21 @@ img{-webkit-user-drag:none;user-select:none;-webkit-user-select:none;-webkit-tou
 .filtros button{height:44px;padding:0 20px;border:0;border-radius:10px;background:var(--rosa);color:#fff;font-weight:700}
 .filtros input,.filtros select{width:100%;height:44px;border:1px solid #d9cfd4;border-radius:10px;background:#fff;padding:0 12px;font-size:16px}
 .lista{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:0 16px 32px}
-.lista h2{font-size:22px;margin:20px 0 8px}
+.lista h2{font:400 22px/1 "Lilita One",Figtree,sans-serif;margin:20px 0 8px}
 .lista h2:first-child{margin-top:8px}
 .grupo{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px}
 .lista .grupo{grid-template-columns:repeat(4,minmax(0,1fr))}
 .elegidos{flex:1;align-content:start;overflow-y:auto;overscroll-behavior:contain;padding:0 16px 24px}
 .opcion{touch-action:manipulation;position:relative}
 .prod{touch-action:pan-y;cursor:grab}
-.prod,.opcion{user-select:none;-webkit-user-select:none;background:none;border:0;border-radius:12px;padding:8px 4px;display:flex;flex-direction:column;align-items:center;text-align:center}
+.prod,.opcion{user-select:none;-webkit-user-select:none;background:none;border:0;border-radius:12px;padding:8px 4px;display:flex;justify-content:center;align-items:center}
 .prod img,.opcion img{width:100%;height:112px;object-fit:contain;transition:transform .18s ease-out}
-.prod span,.opcion span{max-width:100%;font-size:13px;line-height:1.25;color:var(--gris);margin-top:6px;overflow-wrap:break-word}
-.prod b,.opcion b{font-size:16px;margin-top:2px}
 .opcion[aria-pressed=true]{background:#fde6f1;box-shadow:inset 0 0 0 2px var(--rosa)}
 .opcion[aria-pressed=true]::after{content:"✓";position:absolute;right:6px;top:6px;width:24px;height:24px;border-radius:50%;background:var(--rosa);color:#fff;font-weight:700;font-size:14px;line-height:24px}
 @media(hover:hover){.prod:hover img,.opcion:hover img{transform:scale(1.07)}}
 .nada{color:var(--gris);padding:24px 0}
 
-/* Total */
-.arriba{grid-area:arriba;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px 28px 0}
-.total{margin:0}
-.total small{display:block;font-size:16px;font-weight:600}
-.total output{font:400 clamp(40px,6vw,68px)/1 "Lilita One",Figtree,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
-.total output i{font-style:normal;font-size:.45em;margin-left:.25em}
+.arriba{grid-area:arriba;display:flex;justify-content:flex-end;padding:16px 28px 0}
 .acc{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
 .acc button{height:44px;padding:0 16px;border:0;border-radius:10px;background:var(--rosa2);font-weight:600}
 .acc button:disabled{opacity:.45;cursor:default}
@@ -70,36 +63,21 @@ img{-webkit-user-drag:none;user-select:none;-webkit-user-select:none;-webkit-tou
 .vuelo{position:fixed;left:0;top:0;z-index:50;pointer-events:none;will-change:transform}
 .vuelo.fuera{opacity:.55}
 
-.pie{grid-area:pie;padding:0 28px 14px;font-size:13px;line-height:1.35}
-.pie a{color:#fff}
-
-/* Cuenta */
-dialog{border:0;border-radius:16px;padding:20px;width:min(440px,calc(100vw - 32px));max-height:80dvh;color:var(--tinta);background:#fff}
+/* Menú */
+dialog{border:0;border-radius:16px;color:var(--tinta);background:#fff}
 dialog::backdrop{background:#3b0020aa}
-dialog h2{font:400 28px/1 "Lilita One",Figtree,sans-serif;margin:0 0 12px}
-dialog ul{list-style:none;margin:0;padding:0}
-dialog li{display:grid;grid-template-columns:1fr auto auto;gap:12px;align-items:center;padding:6px 0;border-top:1px solid #eee3e8}
-dialog li small{display:block;color:var(--gris);font-size:13px}
-.cant{display:flex;align-items:center}
-.cant button{width:44px;height:44px;border:0;border-radius:10px;background:#f6e6ee;font-size:20px;font-weight:700}
-.cant span{min-width:30px;text-align:center;font-variant-numeric:tabular-nums}
-dialog li b{min-width:72px;text-align:right;font-variant-numeric:tabular-nums}
 #menu{width:min(760px,calc(100vw - 24px));height:calc(100dvh - 24px);max-height:900px;padding:0;overflow:hidden}
 #menu[open]{display:flex;flex-direction:column}
-.suma{display:flex;justify-content:space-between;border-top:2px solid var(--tinta);margin:0;padding:12px 0;font-weight:700;font-size:20px}
-.cerrar{width:100%;height:48px;border:0;border-radius:10px;background:var(--rosa);color:#fff;font-weight:700}
-
 @media(max-width:640px){
   .app{grid-template-columns:132px minmax(0,1fr)}
   .mas{margin:12px 8px;height:56px}
   .filtros{grid-template-columns:1fr auto;padding:12px 8px}.filtros input{grid-column:1/-1}
   .lista{padding:0 8px 24px}.lista .grupo{gap:8px 4px}
-  .opcion{padding:6px 2px}.opcion img{height:76px}.opcion span{font-size:12px}.opcion b{font-size:14px}
+  .opcion{padding:6px 2px}.opcion img{height:76px}
   .elegidos{grid-template-columns:1fr;padding:0 8px 24px}.prod img{width:auto;max-width:100%;height:auto;max-height:104px}
-  .arriba{flex-direction:column;align-items:flex-start;gap:8px;padding:12px 12px 0}
-  .total output{font-size:clamp(30px,10.5vw,44px)}
-  .acc{display:grid;grid-template-columns:repeat(3,auto);gap:6px}.acc button{padding:0 8px;font-size:14px}
-  .pie{padding:0 12px 10px}.aviso{font-size:16px;padding:20%}
+  .arriba{padding:12px 12px 0}
+  .acc button{padding:0 12px;font-size:14px}
+  .aviso{font-size:16px;padding:20%}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -111,9 +89,7 @@ dialog li b{min-width:72px;text-align:right;font-variant-numeric:tabular-nums}
     <div class="grupo elegidos" id="elegidos"></div>
   </section>
   <header class="arriba">
-    <h1 class="total"><small id="cuantos">Total</small><output id="total" aria-live="polite">$0.00<i>MXN</i></output></h1>
     <div class="acc">
-      <button id="cuenta" type="button">Cuenta</button>
       <button id="deshacer" type="button">Deshacer</button>
       <button id="vaciar" type="button">Vaciar</button>
     </div>
@@ -124,7 +100,6 @@ dialog li b{min-width:72px;text-align:right;font-variant-numeric:tabular-nums}
       <p class="aviso" id="aviso">Elige con + y arrastra aquí lo que se te antoje</p>
     </div>
   </main>
-  <footer class="pie" id="pie"></footer>
 </div>
 <dialog id="menu" aria-label="Menú de productos">
   <div class="filtros">
@@ -134,15 +109,13 @@ dialog li b{min-width:72px;text-align:right;font-variant-numeric:tabular-nums}
   </div>
   <div class="lista" id="lista"></div>
 </dialog>
-<dialog id="ticket" aria-labelledby="tt"><h2 id="tt">Tu cuenta</h2><ul id="lineas"></ul><p class="suma"><span>Total</span><span id="suma"></span></p><button class="cerrar" id="cerrar" type="button">Seguir armando</button></dialog>
 
 <script src="productos.js"></script>
 <script>
 {
-// PRODUCTOS: [{id, n: nombre, g: presentación, t: tipo, p: precio MXN, s: tamaño en la bandeja, w, h}]
+// PRODUCTOS: [{id, n: nombre, g: presentación, t: tipo, s: tamaño en la bandeja, w, h}]
 const $ = id => document.getElementById(id);
 const PROD = new Map(PRODUCTOS.map(p => [p.id, p]));
-const dinero = n => n.toLocaleString('es-MX', {style:'currency', currency:'MXN'});
 const foto = p => `img/${p.id}.png`;
 const CLAVE = 'bandeja-v1';
 const RAZON = 1332 / 1013;            // proporción de la foto de la bandeja
@@ -165,9 +138,8 @@ try { zona = (JSON.parse(localStorage.getItem('zona-v1')) || []).filter(id => PR
 function tarjeta(p, clase) {
   const b = document.createElement('button'); b.type = 'button'; b.className = clase; b.dataset.id = p.id;
   const i = new Image(); i.loading = 'lazy'; i.draggable = false; i.alt = ''; i.width = p.w; i.height = p.h; i.src = foto(p);
-  const s = document.createElement('span'); s.textContent = `${p.n} ${p.g.replace(' ', '\u00a0')}`;
-  const m = document.createElement('b'); m.textContent = dinero(p.p);
-  b.append(i, s, m); return b;
+  b.title = b.ariaLabel = `${p.n} ${p.g}`;
+  b.append(i); return b;
 }
 function pintarZona() {
   $('elegidos').replaceChildren(...zona.map(id => tarjeta(PROD.get(id), 'prod')));
@@ -215,7 +187,7 @@ function pintar() {
     const p = PROD.get(z.id); let e = viejos.get(z.k); viejos.delete(z.k);
     if (!e) {
       e = document.createElement('button'); e.type = 'button'; e.className = 'pieza'; e.dataset.k = z.k;
-      e.setAttribute('aria-label', `${p.n}, ${dinero(p.p)}. Suprimir para quitar, flechas para mover`);
+      e.setAttribute('aria-label', `${p.n}. Suprimir para quitar, flechas para mover`);
       const im = new Image(); im.src = foto(p); im.alt = ''; im.draggable = false; e.append(im); b.append(e);
     }
     e.classList.toggle('cae', z.k === nueva);
@@ -223,11 +195,9 @@ function pintar() {
     Object.assign(e.style, {width: w + 'px', height: h + 'px', left: z.x * 100 + '%', top: z.y * 100 + '%', rotate: z.r + 'deg', zIndex: i + 1, visibility: ''});
   });
   viejos.forEach(e => e.remove()); nueva = 0;
-  const suma = piezas.reduce((a, z) => a + Math.round(PROD.get(z.id).p * 100), 0) / 100, n = piezas.length;
-  $('total').innerHTML = dinero(suma) + '<i>MXN</i>'; $('suma').textContent = dinero(suma) + ' MXN';
-  $('cuantos').textContent = n ? `Total de ${n} ${n === 1 ? 'producto' : 'productos'}` : 'Total';
+  const n = piezas.length;
   $('aviso').hidden = n > 0; $('aviso').style.display = n ? 'none' : '';
-  $('vaciar').disabled = $('cuenta').disabled = !n; $('deshacer').disabled = !historial.length;
+  $('vaciar').disabled = !n; $('deshacer').disabled = !historial.length;
   try { localStorage.setItem(CLAVE, JSON.stringify(piezas.map(({id, x, y, r}) => ({id, x, y, r})))); } catch {}
 }
 const dentro = v => Math.min(.86, Math.max(.14, v));
@@ -292,29 +262,9 @@ $('bandeja').addEventListener('keydown', e => {
   if (m) { e.preventDefault(); cambiar(() => { const z = piezas.find(q => q.k === kk); z.x = dentro(z.x + m[0]); z.y = dentro(z.y + m[1]); }); }
 });
 
-/* ---------- botones y cuenta ---------- */
+/* ---------- botones ---------- */
 $('vaciar').onclick = () => cambiar(() => { piezas = []; });
 $('deshacer').onclick = () => { if (historial.length) { piezas = historial.pop(); pintar(); } };
-function lineas() {
-  const n = new Map(); piezas.forEach(z => n.set(z.id, (n.get(z.id) || 0) + 1));
-  $('lineas').replaceChildren(...[...n].map(([id, c]) => {
-    const p = PROD.get(id), li = document.createElement('li');
-    li.innerHTML = '<span></span><div class="cant"><button type="button">−</button><span></span><button type="button">+</button></div><b></b>';
-    const [nom, , cant] = li.querySelectorAll('span,div'), [menos, mas] = li.querySelectorAll('button');
-    nom.textContent = p.n; const s = document.createElement('small'); s.textContent = `${p.g}, ${dinero(p.p)} c/u`; nom.append(s);
-    cant.textContent = c; li.querySelector('b').textContent = dinero(p.p * c);
-    menos.ariaLabel = `Quitar ${p.n}`; mas.ariaLabel = `Agregar ${p.n}`;
-    menos.onclick = () => { quitar(piezas.findLast(z => z.id === id).k); lineas(); };
-    mas.onclick = () => { poner(id); lineas(); };
-    return li;
-  }));
-  if (!piezas.length) $('ticket').close();
-}
-$('cuenta').onclick = () => { lineas(); $('ticket').showModal(); };
-$('cerrar').onclick = () => $('ticket').close();
-$('ticket').onclick = e => { if (e.target === $('ticket')) $('ticket').close(); };
-
-$('pie').textContent = NOTA;
 pintarZona(); new ResizeObserver(medir).observe($('mesa')); medir();
 }
 </script>
