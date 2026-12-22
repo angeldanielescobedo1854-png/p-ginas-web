@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mi bandeja de botanas</title>
-<meta name="claude:search" content="Bandeja interactiva de botanas mexicanas: se arrastran papas, galletas, pastelitos, dulces, gomitas y bebidas desde una zona blanca a la izquierda hasta una charola negra, para armar tu charola de antojos. Armador de charola de snacks, snack tray builder.">
+<meta name="claude:search" content="Bandeja interactiva de botanas mexicanas: se arrastran papas, galletas, pastelitos, dulces, gomitas y bebidas desde una zona blanca a la izquierda hasta una charola negra, para armar tu charola de antojos y guardar una foto de lo que pusiste. Armador de charola de snacks, snack tray builder.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700&family=Lilita+One&display=swap" rel="stylesheet">
@@ -63,6 +63,18 @@ img{-webkit-user-drag:none;user-select:none;-webkit-user-select:none;-webkit-tou
 .vuelo{position:fixed;left:0;top:0;z-index:50;pointer-events:none;will-change:transform}
 .vuelo.fuera{opacity:.55}
 
+#hacerfoto{background:#fff;color:var(--rosa)}
+
+/* Foto */
+#foto{width:min(560px,calc(100vw - 24px));max-height:calc(100dvh - 24px);padding:16px}
+#vista{display:block;width:auto;height:auto;max-width:100%;max-height:calc(100dvh - 190px);margin:0 auto;border-radius:10px;pointer-events:auto;-webkit-touch-callout:default;user-select:auto;-webkit-user-select:auto}
+#estado{margin:10px 0 0;text-align:center;font-size:14px}
+#estado:empty{display:none}
+.botones{display:flex;gap:8px;margin-top:12px}
+.botones button{flex:1;height:48px;border:0;border-radius:10px;background:#f6e6ee;font-weight:700}
+.botones #guardar{background:var(--rosa);color:#fff}
+.botones [hidden]{display:none}
+
 /* Menú */
 dialog{border:0;border-radius:16px;color:var(--tinta);background:#fff}
 dialog::backdrop{background:#3b0020aa}
@@ -90,6 +102,7 @@ dialog::backdrop{background:#3b0020aa}
   </section>
   <header class="arriba">
     <div class="acc">
+      <button id="hacerfoto" type="button">Foto</button>
       <button id="deshacer" type="button">Deshacer</button>
       <button id="vaciar" type="button">Vaciar</button>
     </div>
@@ -108,6 +121,12 @@ dialog::backdrop{background:#3b0020aa}
     <button id="listo" type="button" autofocus>Listo</button>
   </div>
   <div class="lista" id="lista"></div>
+</dialog>
+
+<dialog id="foto" aria-label="Foto de tu bandeja">
+  <img id="vista" alt="Tu bandeja con los productos que pusiste">
+  <p id="estado" role="status"></p>
+  <div class="botones"><button id="cerrar" type="button">Cerrar</button><button id="guardar" type="button" hidden>Guardar foto</button></div>
 </dialog>
 
 <script src="productos.js"></script>
@@ -197,7 +216,7 @@ function pintar() {
   viejos.forEach(e => e.remove()); nueva = 0;
   const n = piezas.length;
   $('aviso').hidden = n > 0; $('aviso').style.display = n ? 'none' : '';
-  $('vaciar').disabled = !n; $('deshacer').disabled = !historial.length;
+  $('vaciar').disabled = $('hacerfoto').disabled = !n; $('deshacer').disabled = !historial.length;
   try { localStorage.setItem(CLAVE, JSON.stringify(piezas.map(({id, x, y, r}) => ({id, x, y, r})))); } catch {}
 }
 const dentro = v => Math.min(.86, Math.max(.14, v));
@@ -265,6 +284,73 @@ $('bandeja').addEventListener('keydown', e => {
 /* ---------- botones ---------- */
 $('vaciar').onclick = () => cambiar(() => { piezas = []; });
 $('deshacer').onclick = () => { if (historial.length) { piezas = historial.pop(); pintar(); } };
+/* ---------- foto de la bandeja ---------- */
+// En claude.ai la descarga la hace la plataforma; fuera de ahí, un enlace normal.
+const descargas = window.claude?.use ? window.claude.use('downloads').catch(() => null) : null;
+const cargar = async url => { const r = await fetch(url); if (!r.ok) throw new Error(url); return createImageBitmap(await r.blob()); };
+async function componer() {
+  const b = $('bandeja'), w = b.clientWidth, h = b.clientHeight, vert = b.classList.contains('vertical');
+  const cosas = piezas.map(z => { const p = PROD.get(z.id), [pw, ph] = lado(p); return {p, pw, ph, x: z.x * w, y: z.y * h, a: z.r * Math.PI / 180}; });
+  const [charola, ...imgs] = await Promise.all([cargar('bandeja.png'), ...cosas.map(c => cargar(foto(c.p)))]);
+  // encuadre: la bandeja y todo lo que sobresalga de ella
+  let x0 = 0, y0 = 0, x1 = w, y1 = h;
+  for (const c of cosas) {
+    const s = Math.abs(Math.sin(c.a)), k = Math.cos(c.a), dx = (c.pw * k + c.ph * s) / 2, dy = (c.pw * s + c.ph * k) / 2;
+    x0 = Math.min(x0, c.x - dx); x1 = Math.max(x1, c.x + dx); y0 = Math.min(y0, c.y - dy); y1 = Math.max(y1, c.y + dy);
+  }
+  const m = Math.max(w, h) * .05; x0 -= m; y0 -= m; x1 += m; y1 += m;
+  const E = 1600 / Math.max(x1 - x0, y1 - y0), lienzo = document.createElement('canvas');
+  lienzo.width = Math.round((x1 - x0) * E); lienzo.height = Math.round((y1 - y0) * E);
+  const g = lienzo.getContext('2d'); g.imageSmoothingQuality = 'high';
+  g.fillStyle = '#d1006c'; g.fillRect(0, 0, lienzo.width, lienzo.height);
+  g.scale(E, E); g.translate(-x0, -y0);
+  const sombra = (color, borroso, abajo) => { g.shadowColor = color; g.shadowBlur = borroso * E; g.shadowOffsetY = abajo * E; };
+  g.save(); g.translate(w / 2, h / 2); if (vert) g.rotate(Math.PI / 2);
+  sombra('#5c003088', 22, 22);
+  const fw = vert ? h : w, fh = vert ? w : h; g.drawImage(charola, -fw / 2, -fh / 2, fw, fh); g.restore();
+  cosas.forEach((c, i) => {
+    g.save(); g.translate(c.x, c.y); g.rotate(c.a); sombra('#000a', 7, 5);
+    g.drawImage(imgs[i], -c.pw / 2, -c.ph / 2, c.pw, c.ph); g.restore();
+  });
+  return new Promise((ok, mal) => lienzo.toBlob(x => x ? ok(x) : mal(new Error('sin imagen')), 'image/png'));
+}
+let captura = null, turno = 0;
+$('hacerfoto').onclick = async () => {
+  const yo = ++turno; captura = null;
+  $('vista').removeAttribute('src'); $('vista').hidden = true; $('guardar').hidden = true;
+  $('estado').textContent = 'Preparando la foto…'; $('foto').showModal();
+  let blob;
+  try { blob = await componer(); }
+  catch {
+    if (yo === turno) $('estado').textContent = location.protocol === 'file:'
+      ? 'Abriendo el archivo directo no se puede crear la foto. Usa el enlace de la app o toma una captura de pantalla.'
+      : 'No se pudo crear la foto. Revisa tu conexión e intenta otra vez.';
+    return;
+  }
+  if (yo !== turno) return;
+  captura = blob; if ($('vista').dataset.url) URL.revokeObjectURL($('vista').dataset.url);
+  $('vista').src = $('vista').dataset.url = URL.createObjectURL(blob); $('vista').hidden = false;
+  $('estado').textContent = '';
+  const d = descargas && await descargas;
+  if (yo !== turno) return;
+  if (descargas && !d) $('estado').textContent = 'Para guardarla, mantén presionada la imagen o toma una captura de pantalla.';
+  else $('guardar').hidden = false;
+};
+$('guardar').onclick = async () => {
+  if (!captura) return;
+  const filename = 'mi-bandeja.png';
+  if (!descargas) { const a = document.createElement('a'); a.href = $('vista').src; a.download = filename; a.click(); return; }
+  try { await (await descargas).save({filename, data: captura}); $('estado').textContent = 'Foto guardada.'; }
+  catch (e) {
+    $('estado').textContent = e.code === 'declined' ? 'No se guardó la foto.'
+      : e.code === 'rate_limited' ? 'Espera un momento e intenta otra vez.'
+      : 'Aquí no se pudo guardar. Mantén presionada la imagen o toma una captura de pantalla.';
+  }
+};
+$('cerrar').onclick = () => $('foto').close();
+$('foto').onclose = () => { turno++; };
+$('foto').onclick = e => { if (e.target === $('foto')) $('foto').close(); };
+
 pintarZona(); new ResizeObserver(medir).observe($('mesa')); medir();
 }
 </script>
