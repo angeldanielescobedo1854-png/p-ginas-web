@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mi bandeja de botanas</title>
+<meta name="claude:search" content="Bandeja interactiva de botanas mexicanas: se arrastran papas, galletas, pastelitos, dulces, gomitas y bebidas desde una zona blanca a la izquierda hasta una charola negra, y arriba se suma el total en pesos mexicanos. Calculadora de antojos, armador de charola de snacks, snack tray builder.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700&family=Lilita+One&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--rosa:#d1006c;--rosa2:#a80057;--tinta:#1d1217;--gris:#6a5b62}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--rosa);color:#fff;font:16px/1.4 Figtree,system-ui,sans-serif;overflow:hidden;overscroll-behavior:none}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+:focus-visible{outline:3px solid #ffd400;outline-offset:2px}
+img{-webkit-user-drag:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;pointer-events:none}
+
+.app{height:100dvh;display:grid;grid-template:auto minmax(0,1fr) auto/minmax(300px,36%) minmax(0,1fr);grid-template-areas:"zona arriba" "zona mesa" "zona pie"}
+
+/* Zona blanca de productos */
+.zona{grid-area:zona;background:#fff;color:var(--tinta);display:flex;flex-direction:column}
+.filtros{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:12px 16px}
+.filtros input,.filtros select{width:100%;height:44px;border:1px solid #d9cfd4;border-radius:10px;background:#fff;padding:0 12px;font-size:16px}
+.lista{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:0 16px 32px}
+.lista h2{font:400 22px/1 "Lilita One",Figtree,sans-serif;margin:20px 0 8px}
+.lista h2:first-child{margin-top:8px}
+.grupo{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px}
+.prod{touch-action:pan-y;user-select:none;-webkit-user-select:none;background:none;border:0;border-radius:12px;padding:8px 4px;display:flex;flex-direction:column;align-items:center;text-align:center;cursor:grab}
+.prod img{width:100%;height:112px;object-fit:contain;transition:transform .18s ease-out}
+.prod span{font-size:13px;line-height:1.25;color:var(--gris);margin-top:6px}
+.prod b{font-size:16px;margin-top:2px}
+@media(hover:hover){.prod:hover img{transform:scale(1.07)}}
+.nada{color:var(--gris);padding:24px 0}
+
+/* Total */
+.arriba{grid-area:arriba;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px 28px 0}
+.total{margin:0}
+.total small{display:block;font-size:16px;font-weight:600}
+.total output{font:400 clamp(40px,6vw,68px)/1 "Lilita One",Figtree,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.total output i{font-style:normal;font-size:.45em;margin-left:.25em}
+.acc{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.acc button{height:44px;padding:0 16px;border:0;border-radius:10px;background:var(--rosa2);font-weight:600}
+.acc button:disabled{opacity:.45;cursor:default}
+
+/* Bandeja */
+.mesa{grid-area:mesa;display:grid;place-items:center;position:relative;overflow:hidden}
+.bandeja{position:relative;filter:drop-shadow(0 22px 22px #5c003088)}
+.bandeja>.foto{position:absolute;left:50%;top:50%;translate:-50% -50%;transition:scale .18s ease-out}
+.vertical>.foto{rotate:90deg}
+.bandeja.lista-para-soltar>.foto{scale:1.02}
+.aviso{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24%;margin:0;font-weight:600;font-size:18px;text-wrap:balance}
+.pieza{position:absolute;padding:0;border:0;background:none;touch-action:none;cursor:grab;translate:-50% -50%;-webkit-user-select:none;user-select:none}
+.pieza img,.vuelo{display:block;object-fit:contain;filter:drop-shadow(0 5px 5px #000a)}
+.pieza img{width:100%;height:100%}
+.pieza.cae{animation:cae .22s cubic-bezier(.2,.9,.3,1)}
+@keyframes cae{from{scale:1.14}}
+.vuelo{position:fixed;left:0;top:0;z-index:50;pointer-events:none;will-change:transform}
+.vuelo.fuera{opacity:.55}
+
+.pie{grid-area:pie;padding:0 28px 14px;font-size:13px;line-height:1.35}
+.pie a{color:#fff}
+
+/* Cuenta */
+dialog{border:0;border-radius:16px;padding:20px;width:min(440px,calc(100vw - 32px));max-height:80dvh;color:var(--tinta);background:#fff}
+dialog::backdrop{background:#3b0020aa}
+dialog h2{font:400 28px/1 "Lilita One",Figtree,sans-serif;margin:0 0 12px}
+dialog ul{list-style:none;margin:0;padding:0}
+dialog li{display:grid;grid-template-columns:1fr auto auto;gap:12px;align-items:center;padding:6px 0;border-top:1px solid #eee3e8}
+dialog li small{display:block;color:var(--gris);font-size:13px}
+.cant{display:flex;align-items:center}
+.cant button{width:44px;height:44px;border:0;border-radius:10px;background:#f6e6ee;font-size:20px;font-weight:700}
+.cant span{min-width:30px;text-align:center;font-variant-numeric:tabular-nums}
+dialog li b{min-width:72px;text-align:right;font-variant-numeric:tabular-nums}
+.suma{display:flex;justify-content:space-between;border-top:2px solid var(--tinta);margin:0;padding:12px 0;font-weight:700;font-size:20px}
+.cerrar{width:100%;height:48px;border:0;border-radius:10px;background:var(--rosa);color:#fff;font-weight:700}
+
+@media(max-width:640px){
+  .app{grid-template-columns:132px minmax(0,1fr)}
+  .filtros{grid-template-columns:1fr;padding:8px}
+  .filtros input,.filtros select{padding:0 8px}
+  .lista{padding:0 8px 24px}.lista h2{font-size:19px}
+  .grupo{grid-template-columns:1fr}.prod img{width:auto;max-width:100%;height:auto;max-height:104px}
+  .arriba{flex-direction:column;align-items:flex-start;gap:8px;padding:12px 12px 0}
+  .total output{font-size:clamp(30px,10.5vw,44px)}
+  .acc{display:grid;grid-template-columns:repeat(3,auto);gap:6px}.acc button{padding:0 8px;font-size:14px}
+  .pie{padding:0 12px 10px}.aviso{font-size:16px;padding:20%}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+  <section class="zona" aria-label="Productos">
+    <div class="filtros">
+      <input id="buscar" type="search" placeholder="Buscar" aria-label="Buscar producto" autocomplete="off">
+      <select id="tipo" aria-label="Tipo de producto"><option value="">Todo</option></select>
+    </div>
+    <div class="lista" id="lista"></div>
+  </section>
+  <header class="arriba">
+    <h1 class="total"><small id="cuantos">Total</small><output id="total" aria-live="polite">$0.00<i>MXN</i></output></h1>
+    <div class="acc">
+      <button id="cuenta" type="button">Cuenta</button>
+      <button id="deshacer" type="button">Deshacer</button>
+      <button id="vaciar" type="button">Vaciar</button>
+    </div>
+  </header>
+  <main class="mesa" id="mesa">
+    <div class="bandeja" id="bandeja" aria-label="Bandeja">
+      <img class="foto" src="bandeja.png" alt="">
+      <p class="aviso" id="aviso">Arrastra aquí lo que se te antoje</p>
+    </div>
+  </main>
+  <footer class="pie" id="pie"></footer>
+</div>
+<dialog id="ticket" aria-labelledby="tt"><h2 id="tt">Tu cuenta</h2><ul id="lineas"></ul><p class="suma"><span>Total</span><span id="suma"></span></p><button class="cerrar" id="cerrar" type="button">Seguir armando</button></dialog>
+
+<script src="productos.js"></script>
+<script>
+{
+// PRODUCTOS: [{id, n: nombre, g: presentación, t: tipo, p: precio MXN, s: tamaño en la bandeja, w, h}]
+const $ = id => document.getElementById(id);
+const PROD = new Map(PRODUCTOS.map(p => [p.id, p]));
+const dinero = n => n.toLocaleString('es-MX', {style:'currency', currency:'MXN'});
+const foto = p => `img/${p.id}.png`;
+const CLAVE = 'bandeja-v1';
+const RAZON = 1332 / 1013;            // proporción de la foto de la bandeja
+let piezas = [];                       // {k, id, x, y, r}: x,y son fracciones de la bandeja
+let historial = [], k = 1, corto = 300; // corto = lado corto de la bandeja en px
+
+/* ---------- guardar y deshacer ---------- */
+try {
+  const g = JSON.parse(localStorage.getItem(CLAVE)) || [];
+  piezas = g.filter(z => PROD.has(z.id)).map(z => ({...z, k: k++}));
+} catch {}
+const cambiar = fn => {
+  historial.push(piezas.map(z => ({...z}))); if (historial.length > 60) historial.shift();
+  fn(); pintar();
+};
+
+/* ---------- zona blanca ---------- */
+const TIPOS = [...new Set(PRODUCTOS.map(p => p.t))];
+$('tipo').append(...TIPOS.map(t => new Option(t, t)));
+const llano = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+function listar() {
+  const q = llano($('buscar').value.trim()).split(/\s+/), t = $('tipo').value;
+  const hay = PRODUCTOS.filter(p => (!t || p.t === t) && q.every(w => llano(`${p.n} ${p.g} ${p.t}`).includes(w)));
+  $('lista').replaceChildren(...TIPOS.flatMap(tt => {
+    const de = hay.filter(p => p.t === tt); if (!de.length) return [];
+    const h = document.createElement('h2'); h.textContent = tt;
+    const c = document.createElement('div'); c.className = 'grupo';
+    c.append(...de.map(p => {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'prod'; b.dataset.id = p.id;
+      const i = new Image(); i.loading = 'lazy'; i.draggable = false; i.alt = ''; i.width = p.w; i.height = p.h; i.src = foto(p);
+      const s = document.createElement('span'); s.textContent = `${p.n} ${p.g.replace(' ', '\u00a0')}`;
+      const m = document.createElement('b'); m.textContent = dinero(p.p);
+      b.append(i, s, m); return b;
+    }));
+    return [h, c];
+  }));
+  if (!hay.length) { const n = document.createElement('p'); n.className = 'nada'; n.textContent = 'No encontré ese producto.'; $('lista').append(n); }
+}
+$('buscar').oninput = $('tipo').onchange = () => { listar(); $('lista').scrollTop = 0; };
+
+/* ---------- bandeja ---------- */
+const lado = p => { const a = p.s * corto, m = Math.max(p.w, p.h); return [a * p.w / m, a * p.h / m]; };
+function medir() {
+  const c = $('mesa'), W = c.clientWidth - 24, H = c.clientHeight - 32, b = $('bandeja'), f = b.querySelector('.foto');
+  const v = H > W * 1.1, r = v ? 1 / RAZON : RAZON, w = Math.max(60, Math.min(W, H * r)), h = w / r;
+  b.style.width = w + 'px'; b.style.height = h + 'px'; b.classList.toggle('vertical', v);
+  f.style.width = (v ? h : w) + 'px'; f.style.height = (v ? w : h) + 'px';
+  corto = Math.min(w, h); pintar();
+}
+let nueva = 0;
+function pintar() {
+  const b = $('bandeja'), viejos = new Map([...b.querySelectorAll('.pieza')].map(e => [+e.dataset.k, e]));
+  piezas.forEach((z, i) => {
+    const p = PROD.get(z.id); let e = viejos.get(z.k); viejos.delete(z.k);
+    if (!e) {
+      e = document.createElement('button'); e.type = 'button'; e.className = 'pieza'; e.dataset.k = z.k;
+      e.setAttribute('aria-label', `${p.n}, ${dinero(p.p)}. Suprimir para quitar, flechas para mover`);
+      const im = new Image(); im.src = foto(p); im.alt = ''; im.draggable = false; e.append(im); b.append(e);
+    }
+    e.classList.toggle('cae', z.k === nueva);
+    const [w, h] = lado(p);
+    Object.assign(e.style, {width: w + 'px', height: h + 'px', left: z.x * 100 + '%', top: z.y * 100 + '%', rotate: z.r + 'deg', zIndex: i + 1, visibility: ''});
+  });
+  viejos.forEach(e => e.remove()); nueva = 0;
+  const suma = piezas.reduce((a, z) => a + Math.round(PROD.get(z.id).p * 100), 0) / 100, n = piezas.length;
+  $('total').innerHTML = dinero(suma) + '<i>MXN</i>'; $('suma').textContent = dinero(suma) + ' MXN';
+  $('cuantos').textContent = n ? `Total de ${n} ${n === 1 ? 'producto' : 'productos'}` : 'Total';
+  $('aviso').hidden = n > 0; $('aviso').style.display = n ? 'none' : '';
+  $('vaciar').disabled = $('cuenta').disabled = !n; $('deshacer').disabled = !historial.length;
+  try { localStorage.setItem(CLAVE, JSON.stringify(piezas.map(({id, x, y, r}) => ({id, x, y, r})))); } catch {}
+}
+const dentro = v => Math.min(.86, Math.max(.14, v));
+const giro = () => Math.round(Math.random() * 14 - 7);
+function poner(id, x, y) {
+  if (x === undefined) { // sin arrastrar: busca el lugar más despejado
+    let mejor = -1;
+    for (let i = 0; i < 40; i++) {
+      const a = .2 + Math.random() * .6, c = .24 + Math.random() * .52;
+      const d = Math.min(9, ...piezas.map(z => Math.hypot(z.x - a, z.y - c)));
+      if (d > mejor) { mejor = d; x = a; y = c; }
+    }
+  }
+  cambiar(() => { nueva = k; piezas.push({k: k++, id, x: dentro(x), y: dentro(y), r: giro()}); });
+}
+const quitar = kk => cambiar(() => { piezas = piezas.filter(z => z.k !== kk); });
+
+/* ---------- arrastrar (mouse, dedo o lápiz) ---------- */
+let a = null, ignora = false;
+document.addEventListener('pointerdown', e => {
+  ignora = false;
+  if (a || e.button) return;
+  const el = e.target.closest('.prod,.pieza'); if (!el) return;
+  const kk = +el.dataset.k || 0, z = piezas.find(q => q.k === kk), p = PROD.get(z ? z.id : el.dataset.id);
+  const r = el.getBoundingClientRect();
+  a = {el, kk, z, p, pid: e.pointerId, x0: e.clientX, y0: e.clientY, dx: z ? r.x + r.width / 2 - e.clientX : 0, dy: z ? r.y + r.height / 2 - e.clientY : 0};
+});
+const sobre = (x, y) => { const r = $('bandeja').getBoundingClientRect(); return {x: (x - r.x) / r.width, y: (y - r.y) / r.height, ok: x > r.x && x < r.right && y > r.y && y < r.bottom}; };
+document.addEventListener('pointermove', e => {
+  if (!a || e.pointerId !== a.pid) return;
+  if (!a.v) {
+    if (Math.hypot(e.clientX - a.x0, e.clientY - a.y0) < 6) return;
+    try { a.el.setPointerCapture(a.pid); } catch {}
+    const [w, h] = lado(a.p), v = new Image(); v.src = foto(a.p); v.className = 'vuelo';
+    v.style.width = w + 'px'; v.style.height = h + 'px'; a.w = w; a.h = h; a.v = v; a.r = a.z ? a.z.r : 0;
+    document.body.append(v); document.body.style.cursor = 'grabbing';
+    if (a.z) a.el.style.visibility = 'hidden';
+  }
+  a.cx = e.clientX + a.dx; a.cy = e.clientY + a.dy;
+  const s = sobre(a.cx, a.cy);
+  a.v.style.transform = `translate(${a.cx - a.w / 2}px,${a.cy - a.h / 2}px) rotate(${a.r}deg) scale(1.06)`;
+  a.v.classList.toggle('fuera', !!a.z && !s.ok); $('bandeja').classList.toggle('lista-para-soltar', s.ok);
+});
+function soltar(e, cancela) {
+  if (!a || e.pointerId !== a.pid) return;
+  const d = a; a = null; if (!d.v) return;
+  ignora = true; d.v.remove(); document.body.style.cursor = ''; $('bandeja').classList.remove('lista-para-soltar');
+  const s = sobre(d.cx, d.cy);
+  if (cancela) return pintar();
+  if (!d.z) { if (s.ok) poner(d.p.id, s.x, s.y); return; }
+  if (!s.ok) return quitar(d.kk);
+  cambiar(() => { const z = piezas.find(q => q.k === d.kk); piezas = piezas.filter(q => q !== z); Object.assign(z, {x: dentro(s.x), y: dentro(s.y)}); piezas.push(z); });
+}
+document.addEventListener('pointerup', e => soltar(e));
+document.addEventListener('pointercancel', e => soltar(e, true));
+document.addEventListener('contextmenu', e => e.target.closest('.prod,.pieza') && e.preventDefault());
+$('lista').addEventListener('click', e => { const b = e.target.closest('.prod'); if (b && !ignora) poner(b.dataset.id); });
+$('bandeja').addEventListener('keydown', e => {
+  const el = e.target.closest('.pieza'); if (!el) return; const kk = +el.dataset.k;
+  if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); quitar(kk); }
+  const m = {ArrowLeft: [-.03, 0], ArrowRight: [.03, 0], ArrowUp: [0, -.03], ArrowDown: [0, .03]}[e.key];
+  if (m) { e.preventDefault(); cambiar(() => { const z = piezas.find(q => q.k === kk); z.x = dentro(z.x + m[0]); z.y = dentro(z.y + m[1]); }); }
+});
+
+/* ---------- botones y cuenta ---------- */
+$('vaciar').onclick = () => cambiar(() => { piezas = []; });
+$('deshacer').onclick = () => { if (historial.length) { piezas = historial.pop(); pintar(); } };
+function lineas() {
+  const n = new Map(); piezas.forEach(z => n.set(z.id, (n.get(z.id) || 0) + 1));
+  $('lineas').replaceChildren(...[...n].map(([id, c]) => {
+    const p = PROD.get(id), li = document.createElement('li');
+    li.innerHTML = '<span></span><div class="cant"><button type="button">−</button><span></span><button type="button">+</button></div><b></b>';
+    const [nom, , cant] = li.querySelectorAll('span,div'), [menos, mas] = li.querySelectorAll('button');
+    nom.textContent = p.n; const s = document.createElement('small'); s.textContent = `${p.g}, ${dinero(p.p)} c/u`; nom.append(s);
+    cant.textContent = c; li.querySelector('b').textContent = dinero(p.p * c);
+    menos.ariaLabel = `Quitar ${p.n}`; mas.ariaLabel = `Agregar ${p.n}`;
+    menos.onclick = () => { quitar(piezas.findLast(z => z.id === id).k); lineas(); };
+    mas.onclick = () => { poner(id); lineas(); };
+    return li;
+  }));
+  if (!piezas.length) $('ticket').close();
+}
+$('cuenta').onclick = () => { lineas(); $('ticket').showModal(); };
+$('cerrar').onclick = () => $('ticket').close();
+$('ticket').onclick = e => { if (e.target === $('ticket')) $('ticket').close(); };
+
+$('pie').textContent = NOTA;
+listar(); new ResizeObserver(medir).observe($('mesa')); medir();
+}
+</script>
+</body>
+</html>
