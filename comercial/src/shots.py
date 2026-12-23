@@ -98,8 +98,8 @@ def s_higher(a,b):
     A.text('HIGHER.',180,64,.84,(0,.02),mats=text_mats(WHITE,2.6))
 def s_further(a,b):
     sc,cam=sky(az=20,cloud=(300,60)); p=Path((0,0,0),0,[('F',70),('Y',28,150,16),('Y',-50,170,20),('F',50),('Y',40,140,18),('F',500)]); sky_track(p); decor_ribbons(7,2,(330,60)); A=Anim(a,b); c=build('rayo'); s=lambda f:30+3.6*(f-a); A.car(c,on(p,s),s); rig(c,300,600)
-    A.cam(cam,lambda f:(rel(p,s(f),lerp((-7,-1.4,2.0),(-15,-2.5,8.5),ss(a,b,f))),rel(p,s(f),lerp((8,0,2.2),(26,0,5.0),ss(a,b,f))),24,-.05+.10*ss(a,b,f)),1.0)
-    A.text('FURTHER.',200,70,.84,(0,.13),mats=text_mats(WHITE,2.6))
+    A.cam(cam,lambda f:(rel(p,s(f),lerp((-7,-1.4,2.0),(-15,-2.5,8.5),ss(a,b,f))),rel(p,s(f),lerp((8,0,2.2),(15,0,1.8),ss(a,b,f))),24,-.05+.10*ss(a,b,f)),1.0)
+    A.text('FURTHER.',200,70,.84,(0,.165),mats=text_mats(WHITE,2.6))
 # ---------------- ESCENA 3: mundos ----------------
 def assemble(A,p,a,b,front,chunk=5,seed=1,far=60,mats=None):
     r=np.random.default_rng(seed); m=mats or track_mats()
@@ -150,7 +150,7 @@ def mount(p,az=60):
 MNT=lambda: Path((0,0,30),0,[('F',60),('Y',85,75,34),('F',35),('Y',-120,70,36),('F',50),('LOOP',24,7),('F',150)])
 def s_mount1(a,b):
     p=MNT(); sc,cam=mount(p); m=track_mats(); track(p,0,p.L,m,step=.75); pylons(p,np.arange(30,p.L,42),-110,m[2],m[1],1.0); A=Anim(a,b); c=build('flecha'); s=lambda f:90+3.4*(f-a); A.car(c,on(p,s),s); rig(c,300,200)
-    A.cam(cam,lambda f:(rel(p,s(f),lerp((-24,-15,13),(-8.5,-5,3.2),ss(a,b,f))),rel(p,s(f),(7,0,1.6)),22,.16-.2*ss(a,b,f)),.8)
+    A.cam(cam,lambda f:(rel(p,s(f),lerp((-21,-9,6.0),(-7.5,-4.2,1.9),ss(a,b,f))),p.at(s(f)+10)[0]+UP*lerp(7.5,3.0,ss(a,b,f)),18,.10-.14*ss(a,b,f)),.8)
 def s_mount2(a,b):
     p=MNT(); sc,cam=mount(p,20); m=track_mats(); track(p,0,p.L,m,step=.75); A=Anim(a,b); s=lambda f:215+3.3*(f-a); c=build('flecha'); A.car(c,on(p,s),s); rig(c,400,100)
     A.cam(cam,lambda f:(rel(p,s(f),lerp((8.0,3.2,.75),(4.6,-4.4,1.3),ss(a,b,f))),rel(p,s(f),(0,0,.7)),23,.12),1.4)
