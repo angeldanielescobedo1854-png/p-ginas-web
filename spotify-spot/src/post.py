@@ -135,8 +135,8 @@ def over(cv,f):
         y=1560
         for i,(s,t0) in enumerate((('LISTEN',660),('TO',666),('EVERYTHING.',672))):
             if f<t0-4: continue
-            tw=[mask(q,112,int(262*Z)).shape[1] for q in('LISTEN','TO','EVERYTHING.')]; gp=95*Z; tot=sum(tw)+2*gp; k=min(1,3480*Z/tot); x=W/2-tot*k/2+(sum(tw[:i])+gp*i+tw[i]/2)*k
-            st=back(t0-1,t0+7,f,2.2); m=mask(s,int(62+50*max(0,min(1,st))),int(262*Z)); fr=(-1,0,1)[i]; sx=tw[i]*k*(.55+.45*st)/m.shape[1]
+            tw=[mask(q,112,int(262*Z)).shape[1] for q in('LISTEN','TO','EVERYTHING.')]; gp=130*Z; tot=sum(tw)+2*gp; k=min(1,3480*Z/tot); x=W/2-tot*k/2+(sum(tw[:i])+gp*i+tw[i]/2)*k
+            st=back(t0-1,t0+7,f,.7); m=mask(s,int(62+50*max(0,min(1,st))),int(262*Z)); fr=(-1,0,1)[i]; sx=tw[i]*k*(.55+.45*st)/m.shape[1]
             lay(cv,m,lambda t:x+fr*W*.8*(1-eo(t0-4,t0+2,f+t*.5,2.4)),lambda t:y*Z+(H*.4*(1-eo(t0-4,t0+2,f+t*.5,2.4)) if fr==0 else 0),sx,k,WH,n=20 if f<t0+3 else 1)
         F='SPOTIFY'; cap=int(118*Z); ws=[mask(c,125,cap).shape[1] for c in F]; tr=mix(150,64,eo(684,712,f,2.6))*Z; tot=sum(ws)+tr*6; x=W/2-tot/2
         for i,c in enumerate(F):

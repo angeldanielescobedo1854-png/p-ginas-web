@@ -263,7 +263,7 @@ def s5a(a,b):
 @shot(552,576,8)
 def s5b(a,b):
     reset(a,b,(.015,.003,.03),fog=((.05,.008,.09),.012,.9)); h=monument(lambda f:1.5); area((0,0,40),(0,0,0),20,22000,(.6,.15,1)); an=lambda f:.4+2.0*(f-552)/24
-    camera(lambda f:(mix(5,29,eo(552,578,f,2))*math.cos(an(f)),mix(5,29,eo(552,578,f,2))*math.sin(an(f)),mix(40,15,ss(552,576,f))),lambda f:(0,0,4),lambda f:24,lambda f:mix(1.0,0,eo(552,572,f)),fstop=0); return h
+    camera(lambda f:(mix(4,13,eo(552,578,f,2))*math.cos(an(f)),mix(4,13,eo(552,578,f,2))*math.sin(an(f)),mix(42,25,ss(552,576,f))),lambda f:(0,0,4),lambda f:22,lambda f:mix(1.0,0,eo(552,572,f)),fstop=0); return h
 @shot(576,624,8)
 def s5c(a,b):
     lit=lambda f:1-.96*ss(610,622,f); reset(a,b,(.002,.012,.012),fog=((.002,.045,.03),.010,.9)); h=monument(lambda f:.38*lit(f)); mw=mat('T',(.92,.92,.92),.25,anim_e=lambda f:1.1*lit(f)); mg=mat('Tg',GREEN,.25,anim_e=lambda f:2.3*lit(f))
