@@ -10,7 +10,7 @@ def frame(f):
     x=read(p); g=1.
     if f<7: g=0
     if 646<=f<654: g=max(0,1-(f-645)/6.)**1.5                       # corte de luces antes del logotipo
-    fl=sum(a*np.exp(-(f-h)*1.1) for h,a in HITS.items() if 0<=f-h<6); x=x*(g*(1+.55*fl))
+    fl=sum(a*np.exp(-(f-h)*1.1) for h,a in HITS.items() if 0<=f-h<6); x=x*(g*(1+.34*fl))
     y=look(x,f); h,w=y.shape[:2]
     for c,col in SWEEP.items():                                       # barrido de luz diagonal
         k=f-c
