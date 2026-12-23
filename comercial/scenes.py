@@ -189,7 +189,7 @@ def s3a():
 def s3b():
     mango_set(); V = fry_set(); box = A(B.fries_box()); B.fries_in_box(box, V, 40); rs = np.random.RandomState(21); n = 58; L = [A(inst(V[i % 8])) for i in range(n)]; a0 = rs.uniform(0, 2*pi, n); rr = rs.uniform(1.7, 3.5, n); zz = np.where(np.arange(n) % 5 == 0, rs.uniform(4.5, 5.3, n), rs.uniform(.12, 1.45, n)); W = rs.normal(0, .05, (n, 3)); R0 = rs.uniform(-3, 3, (n, 3)); sp = rs.uniform(.030, .062, n)
     words = [txt('CRISPY.', COL['chile'], 8.6, extrude=.16), txt('GOLDEN.', COL['white'], 9.2, extrude=.16), txt('PERFECT.', COL['chile'], 9.4, extrude=.16)]
-    for r, _ in words: r.location = (0, 2.6, 3.35)
+    for r, _ in words: r.location = (0, 2.6, 4.0)
     sl = salt(90, 5); S = np.c_[rs.uniform(-4, 4, 90), rs.uniform(-4, 2, 90), rs.uniform(-.5, 5, 90)]; fast = [A(inst(V[i])) for i in range(5)]
     def up(f):
         box.location = (0, 0, .18+.08*math.sin(f*.12)); box.rotation_euler = (.06*math.sin(f*.1), .05*math.cos(f*.09), -.5+.018*f+.25*sum(eo(seg(f, k, k+6)) for k in (12, 24)))
