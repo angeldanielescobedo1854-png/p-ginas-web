@@ -174,7 +174,8 @@ def build(evdir, out):
     mix = drm.x*.5+M*.60+fx.x*.42+clk.x*.95+wet; mix = hp(mix.T, 26).T[:N]
     au = np.interp(np.arange(N)/SR, [0, 8.9, 9, 16.9, 17, 22.9, 23, 29.5], [1, 1, 1.35, 1.35, .86, .86, 1, 1]); mix = mix*au[:, None]
     mix = mix-.38*lp(mix.T, 62, 1).T+.75*hp(mix.T, 2600, 1).T+.15*bp(mix.T, 350, 2400, 1).T
-    env = np.sqrt(lp((mix**2).mean(1), 8, 1).clip(1e-9)); thr = .20; g = np.where(env > thr, (thr/env)**.26, 1.); mix = mix*g[:, None]*1.05; mix = np.tanh(mix)*.93
+    env = np.sqrt(lp((mix**2).mean(1), 8, 1).clip(1e-9)); thr = .20; g = np.where(env > thr, (thr/env)**.26, 1.); mix = mix*g[:, None]*1.05; mix = np.tanh(mix)*.56  # deja -13 LUFS y pico real < -1 dBTP
+   
     fo = int(.55*SR); mix[-fo:] *= (np.linspace(1, 0, fo)**1.4)[:, None]; mix[:240] *= np.linspace(0, 1, 240)[:, None]
     sf.write(out, mix, SR, subtype='PCM_24'); print('rms por segundo', [round(float(20*np.log10(np.sqrt((mix[i*SR:(i+1)*SR]**2).mean())+1e-9)), 1) for i in range(int(DUR))], 'pico', abs(mix).max())
 if __name__ == '__main__': build(sys.argv[1], sys.argv[2])
