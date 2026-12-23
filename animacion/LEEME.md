@@ -11,6 +11,7 @@ Pasos, desde una carpeta de trabajo con `scripts/`, `work/` y `assets/`:
    en `assets/sky/kloofendal_48d_partly_cloudy.jpg`.
 4. `python3 scripts/screen.py` (pantalla) y `python3 scripts/sky.py` (cielo).
 5. `bash scripts/farm.sh` (render reanudable en `frames/`).
-6. `python3 scripts/post.py frames final` y montar con ffmpeg.
+6. `python3 scripts/post.py frames final`
+7. `ffmpeg -framerate 24 -i final/%04d.png -vf "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p" -c:v libx264 -preset slow -crf 17 -colorspace bt709 -color_primaries bt709 -color_trc bt709 -movflags +faststart valle-tableta.mp4`
 
-Estado: escena, luz y recorrido listos. Falta revisar el cuadro 312 con los últimos ajustes, renderizar los 312 cuadros y montar el MP4.
+Estado: terminada. El resultado es `valle-tableta.mp4`. El render completo tarda unas 3 horas en 4 núcleos, sin GPU.
