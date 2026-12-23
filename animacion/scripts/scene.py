@@ -364,7 +364,7 @@ lw = np.exp(-(np.maximum(np.abs(pts[:, 0]) - .55, 0) / .35) ** 2 - (np.maximum(n
 hs = hs * (1 - .47 * lw)   # cesped mas corto en la cima
 scl = np.stack([mul, mul, hs * mul ** .55], 1); near = lw * np.exp(RNG.normal(0, .3, len(pts))) > .45
 # despeja la punta del lapiz para que se vea apoyada en la hierba
-_t = hit(404, 383, .012); _q = pts - _t; _w = (np.abs(_q[:, 0] - _q[:, 1] * _t[0] / _t[1]) < .020) & (_q[:, 1] > -.16) & (_q[:, 1] < .012); scl[_w, 2] *= np.interp(-_q[_w, 1], [0, .05, .16], [.45, .5, .9])
+_t = hit(404, 383, .012); _q = pts - _t; _w = (np.abs(_q[:, 0] - _q[:, 1] * _t[0] / _t[1]) < .026) & (_q[:, 1] > -.17) & (_q[:, 1] < .012); scl[_w, 2] *= np.interp(-_q[_w, 1], [0, .06, .17], [.25, .33, .9])
 keep = ~in_tablet(pts, .055) & (near | (RNG.rand(len(pts)) < 1 / 2.75)); low = in_tablet(pts, .075)
 scl[low, 2] *= .75
 
@@ -412,7 +412,7 @@ def hide(c):
     for lc in bpy.context.view_layer.layer_collection.children:
         if lc.name == c.name: lc.exclude = True
 for c in (cA, cG, cM, cT, cF, cL, cB, cS): hide(c)
-tn = macro_tint(pts[:, 0], pts[:, 1]); eu = euler_from(nr, .45, RNG.uniform(0, 6.283, len(pts)))
+tn = macro_tint(pts[:, 0], pts[:, 1]) * (1 + .38 * lw * geo.sm(-.12, .30, pts[:, 0]))[:, None]; eu = euler_from(nr, .45, RNG.uniform(0, 6.283, len(pts)))
 for nm, sel, c, k in (('hierba_cerca', near & keep, cG, 9), ('hierba_lejos', ~near & keep, cM, 6)):
     gn_scatter(nm, pts[sel], eu[sel], scl[sel], RNG.randint(0, k, sel.sum()), tn[sel], c, 1.0)
 log('hierba', near.sum(), (~near).sum())
@@ -439,17 +439,17 @@ def fl_arrays(p, idx, sc, face=None):
     n = len(p); yw = RNG.uniform(0, 6.283, n) if face is None else face; return p, euler_from(normals(p[:, 0], p[:, 1]), .35, yw), np.repeat(sc[:, None], 3, 1), idx, np.ones((n, 3))
 idx1 = np.where(RNG.rand(len(P1)) < .86, RNG.randint(0, 7, len(P1)), RNG.randint(7, 10, len(P1))); idx2 = np.where(RNG.rand(len(P2)) < .86, RNG.randint(0, 7, len(P2)), RNG.randint(7, 10, len(P2)))
 sets = [fl_arrays(P1, idx1, RNG.uniform(1.25, 2.1, len(P1)) * np.maximum(D1 / 4, 1) ** .5), fl_arrays(P2, idx2, RNG.uniform(1.2, 1.7, len(P2)) * np.maximum(D2 / 4, 1) ** .72),
-        fl_arrays(Pd, np.array([1, 3, 2, 2, 1, 3, 4, 1, 0, 1, 4, 0, 5, 1, 0, 2, 3, 1, 5, 2, 4, 1, 0, 1, 0, 4, 3, 2, 1]), RNG.uniform(.80, .97, len(Pd)), RNG.uniform(-2.6, -.5, len(Pd))),
+        fl_arrays(Pd, np.array([1, 3, 2, 2, 1, 3, 4, 1, 0, 1, 4, 0, 5, 1, 0, 2, 3, 1, 5, 2, 4, 1, 0, 1, 0, 4, 3, 2, 1]), RNG.uniform(.68, .84, len(Pd)), RNG.uniform(-2.6, -.5, len(Pd))),
         fl_arrays(Po, np.array([8, 7, 9]), np.full(3, .95), np.array([-1.2, -1.8, -1.5]))]
 gn_scatter('flores', *[np.concatenate([s[i] for s in sets]) for i in range(5)], cF, .8); log('flores', sum(len(s[0]) for s in sets))
 
 # trebol y hojas anchas entre la hierba
 P1, D1 = rnd_field(26, 4.5, clump=(.8, .02), seed=43)
-ref_c = [(125, 408), (145, 398), (112, 398), (190, 402), (275, 408), (450, 377), (485, 390), (445, 382), (490, 410), (476, 432), (210, 600), (170, 420), (325, 470), (100, 505), (500, 475), (440, 460), (350, 570), (225, 425)]
+ref_c = [(125, 408), (145, 398), (112, 398), (190, 402), (275, 408), (450, 377), (485, 390), (490, 410), (480, 440), (210, 600), (170, 420), (325, 470), (100, 505), (500, 475), (440, 460), (350, 570), (225, 425)]
 Pc = refpix(ref_c, .022); pc = np.vstack([P1, Pc]); n = len(pc); li = RNG.randint(4, nLeaf, n)
 gn_scatter('trebol', pc, euler_from(normals(pc[:, 0], pc[:, 1]), .7, RNG.uniform(0, 6.283, n)), np.repeat(np.r_[RNG.uniform(.75, 1.15, len(P1)), RNG.uniform(.95, 1.3, len(Pc))][:, None], 3, 1), li, np.ones((n, 3)), cL, .35)
 # espigas
-P1, D1 = rnd_field(7, 6, clump=(1.2, .0), seed=44); Ps = refpix([(52, 330), (62, 345), (356, 415), (408, 395), (525, 440), (415, 400), (560, 430), (15, 410)], .01); Ps2 = place([[.235 * 1.36 + .0, 1.36], [-.31, 1.33]]); pc = np.vstack([P1, Ps, Ps2]); n = len(pc)
+P1, D1 = rnd_field(7, 6, clump=(1.2, .0), seed=44); Ps = refpix([(52, 330), (62, 345), (356, 415), (438, 402), (525, 440), (452, 415), (560, 430), (15, 410)], .01); Ps2 = place([[.235 * 1.36 + .0, 1.36], [-.31, 1.33]]); pc = np.vstack([P1, Ps, Ps2]); n = len(pc)
 gn_scatter('espigas', pc, euler_from(normals(pc[:, 0], pc[:, 1]), .15, RNG.uniform(0, 6.283, n)), np.repeat(np.r_[RNG.uniform(.9, 1.7, len(P1)), RNG.uniform(.55, .75, len(Ps) + 2)][:, None], 3, 1), RNG.randint(0, 4, n), np.ones((n, 3)), cS, 1.1)
 # matas altas: valle, hombro de la colina y esquina inferior derecha de la referencia
 P1, D1 = rnd_field(9, 22, clump=(2.2, .02), seed=45); P1 = P1[D1 > .8]; D1 = dcam(P1)
@@ -474,7 +474,7 @@ gn_scatter('vinca', P1, euler_from(normals(P1[:, 0], P1[:, 1]), .4, RNG.uniform(
 log('plantas', n)
 
 # ------------------------------------------------------------------ tableta
-BLACK = principled('negro mate', (.0125, .0125, .0150), .50, spec=.22); EDGE = principled('canto', (.60, .62, .66), .36, .75); BACK = principled('trasera', (.012, .012, .014), .5)
+BLACK = principled('negro mate', (.0118, .0124, .0158), .50, spec=.22); EDGE = principled('canto', (.60, .62, .66), .36, .75); BACK = principled('trasera', (.012, .012, .014), .5)
 GLASS = principled('vidrio', (.0125, .0165, .0225), .06, spec=.20); LINE = principled('linea', (.80, .66, .56), .25, 1.); BTN = principled('boton', (.0085, .0088, .010), .33, spec=.55)
 m, nt, out = mat('pantalla'); SCREEN = m; b = nn(nt, 'ShaderNodeBsdfPrincipled', Roughness=.07); b.inputs['Base Color'].default_value = (.002, .002, .003, 1)
 tx = nn(nt, 'ShaderNodeTexImage'); tx.image = bpy.data.images.load(P('work/screen.png')); tx.interpolation = 'Cubic'; nt.links.new(tx.outputs[0], b.inputs['Emission Color']); b.inputs['Specular IOR Level'].default_value = .26; b.inputs['Emission Strength'].default_value = 1.05; nt.links.new(b.outputs[0], out.inputs[0])
@@ -496,7 +496,7 @@ def loft(name, rings, mats, ringmat, cap0=None, cap1=None, smooth=True):
         for i, p in enumerate(o.data.polygons):
             if len(p.vertices) > 4: p.use_smooth = False
     return o
-X0, X1, Z0, Z1 = -TW2, TW2, -TH / 2, TH / 2; RC = .031; ins = lambda d: rrect(X0 + d, X1 - d, Z0 + d, Z1 - d, RC - d)
+X0, X1, Z0, Z1 = -TW2, TW2, -TH / 2, TH / 2; RC = .0285; ins = lambda d: rrect(X0 + d, X1 - d, Z0 + d, Z1 - d, RC - d)
 def side(c_, d): c_ = c_.copy(); k_ = np.clip((X0 + RC - c_[:, 0]) / RC, 0, 1); c_[:, 0] -= d * k_; c_[:, 1] -= d * .55 * np.clip((Z0 + RC - c_[:, 1]) / RC, 0, 1); return c_
 loft('cuerpo', [(ins(.0009), .0002), (side(ins(.0004), .0012), .0006), (side(ins(0), .0030), .0020), (side(ins(0), .0030), .0062), (ins(.0012), .0082), (ins(.004), .0092)], [EDGE, BACK], [0, 0, 0, 1, 1], None, 1)
 U = lambda u: X0 + u * geo.TW; Vv = lambda v: Z1 - v * TH
@@ -526,8 +526,8 @@ R_ = .0148; loft('rueda', [(cir(R_ * 1.04), .0001), (cir(R_), -.0010), (cir(R_ *
 
 # ------------------------------------------------------------------ lapiz
 tip = hit(404, 383, .012); dE = ray(479, 248); E_ = dE * ((tip[1] + .02) / dE[1]); ax = E_ - tip; Lp = np.linalg.norm(ax); ax /= Lp; log('lapiz', Lp)
-PEN = principled('lapiz', (.021, .021, .026), .52, spec=.28); NIB = principled('punta', (.004, .004, .005), .45); RING = principled('anillo', (.86, .87, .90), .25, .6); PB = principled('bot lapiz', (.012, .012, .014), .40, spec=.4)
-r = .0053; prof = [(0, .0005, 1), (.004, .0009, 1), (.012, .0014, 1), (.0125, .0017, 0), (.120, r * .93, 0), (.135, r * .985, 0), (.155, r, 0), (.50, r, 0), (.925, r, 0), (.9255, r * 1.015, 2), (.934, r * 1.015, 2), (.9345, r * .99, 0), (.985, r * .985, 0), (.994, r * .90, 0), (1., r * .70, 0)]
+PEN = principled('lapiz', (.025, .025, .031), .50, spec=.30); NIB = principled('punta', (.004, .004, .005), .45); RING = principled('anillo', (.86, .87, .90), .25, .6); PB = principled('bot lapiz', (.012, .012, .014), .40, spec=.4)
+r = .0053; prof = [(0, .0005, 1), (.004, .0009, 1), (.012, .0014, 1), (.0125, .0017, 0), (.120, r * .93, 0), (.135, r * .985, 0), (.155, r, 0), (.17, r, 0), (.50, r, 0), (.90, r, 0), (.921, r, 0), (.925, r, 0), (.9252, r * 1.015, 2), (.9262, r * 1.015, 2), (.9330, r * 1.015, 2), (.9340, r * 1.015, 2), (.9342, r * .995, 0), (.938, r * .995, 0), (.985, r * .985, 0), (.994, r * .90, 0), (1., r * .70, 0)]
 ns = 48; V = []; F = []; fm = []
 for i, (s, rr, mt) in enumerate(prof):
     for k in range(ns): a = 2 * math.pi * k / ns; V.append((rr * math.cos(a), rr * math.sin(a), s * Lp))
