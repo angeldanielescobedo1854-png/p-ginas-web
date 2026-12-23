@@ -46,3 +46,16 @@ def altura(x, y):
                + 0.06 * np.sin(23 * th + 2.0) + 0.03 * np.sin(57 * th + 1.0))
     z = z + 95 * _suave(700, 1900, d) * cresta2
     return z
+
+
+# ---------------------------------------------------------------- viento
+# Ráfagas: ondas que avanzan a unos 3 m/s y completan ciclos enteros en DURACION,
+# de modo que la animación se repite sin corte.
+DURACION = 5.0                       # segundos
+FPS = 24
+RUMBO = 0.28                         # radianes: sopla hacia la derecha y un poco al fondo
+# (longitud de onda en m, desvío del rumbo, ciclos por bucle, fase, amplitud)
+RAFAGAS = [
+    (14.5, 0.12, 1, 0.4, 0.46), (7.6, -0.38, 2, 2.1, 0.30),
+    (5.1, 0.45, 3, 4.4, 0.18), (3.0, -0.15, 5, 1.2, 0.10),
+]

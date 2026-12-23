@@ -15,7 +15,7 @@ import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from color import K
-from terreno import COLINA, altura
+from terreno import DURACION, FPS, RAFAGAS, RUMBO, altura
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--cielo", required=True)
@@ -24,6 +24,8 @@ ap.add_argument("--ancho", type=int, default=960)
 ap.add_argument("--muestras", type=int, default=48)
 ap.add_argument("--densidad", type=float, default=1.0)
 ap.add_argument("--blend")
+ap.add_argument("--cuadros", help="rango para la animación, p. ej. 1-120 o 1-120:10")
+ap.add_argument("--recorte", action="store_true", help="omite el pasto que la cámara no ve (más rápido)")
 ap.add_argument("--sin-render", action="store_true")
 A = ap.parse_args()
 
@@ -245,18 +247,80 @@ def ondulacion(x, y):
             + 0.6 * np.sin(x * 0.23 + y * 0.31 + 1.0))
 
 
-def plantar(x, y, col, nombre, s=None):
+def seno(M, fase):
+    return M("ShaderNodeMath", {0: fase}, operation="SINE").outputs[0]
+
+
+def op(M, tipo, a, b, c=None):
+    return M("ShaderNodeMath", {0: a, 1: b, **({} if c is None else {2: c})}, operation=tipo).outputs[0]
+
+
+def ciclo(M):
+    """0 → 2π a lo largo del bucle."""
+    cuadro = M("GeometryNodeInputSceneTime").outputs["Frame"]
+    return op(M, "MULTIPLY", op(M, "SUBTRACT", cuadro, 1.0), 2 * math.pi / (DURACION * FPS))
+
+
+def viento(M, azar_):
+    """Inclinación (radianes) de cada mata: brisa constante + ráfagas que recorren el valle."""
+    tau = ciclo(M)
+    q = M("ShaderNodeSeparateXYZ", {0: M("GeometryNodeInputPosition").outputs[0]}).outputs
+    # frentes de ráfaga curvos, no líneas rectas
+    x = op(M, "MULTIPLY_ADD", seno(M, op(M, "MULTIPLY", q[1], 0.33)), 1.3, q[0])
+    y = op(M, "MULTIPLY_ADD", seno(M, op(M, "MULTIPLY", q[0], 0.41)), 0.9, q[1])
+    suma = 0.0
+    for L, desvio, n, fase, amp in RAFAGAS:
+        k, a = 2 * math.pi / L, RUMBO + desvio
+        f = op(M, "ADD", op(M, "MULTIPLY", x, k * math.cos(a)), op(M, "MULTIPLY", y, k * math.sin(a)))
+        f = op(M, "ADD", op(M, "SUBTRACT", f, op(M, "MULTIPLY", tau, float(n))), fase)
+        suma = op(M, "MULTIPLY_ADD", seno(M, f), amp, suma)
+    g = M("ShaderNodeMapRange", {0: suma, 1: -0.55, 2: 0.85, 3: 0.03, 4: 0.235}, interpolation_type="SMOOTHSTEP").outputs[0]
+    # cada mata responde distinto y tiembla más cuando la ráfaga la dobla
+    g = op(M, "MULTIPLY", g, op(M, "MULTIPLY_ADD", azar_, 0.5, 0.75))
+    n = op(M, "ADD", M("ShaderNodeMath", {0: op(M, "MULTIPLY", azar_, 5.0)}, operation="FLOOR").outputs[0], 5.0)
+    t = seno(M, op(M, "MULTIPLY_ADD", tau, n, op(M, "MULTIPLY", azar_, 97.0)))
+    return op(M, "MULTIPLY_ADD", t, op(M, "MULTIPLY_ADD", g, 0.10, 0.006), g)
+
+
+def aleteo(ob, amp):
+    """Flexión propia de cada hoja: la punta se mueve, la base no."""
+    g = bpy.data.node_groups.new("Aleteo", "GeometryNodeTree")
+    g.interface.new_socket("Geometry", in_out="INPUT", socket_type="NodeSocketGeometry")
+    g.interface.new_socket("Geometry", in_out="OUTPUT", socket_type="NodeSocketGeometry")
+    M = Nodos(g)
+    ent = M("NodeGroupInput").outputs[0]
+    c = M("FunctionNodeSeparateColor", {0: M("GeometryNodeInputNamedAttribute", {"Name": "tinte"}, data_type="FLOAT_COLOR").outputs[0]}).outputs
+    tau = ciclo(M)
+    n = op(M, "ADD", M("ShaderNodeMath", {0: op(M, "MULTIPLY", c[1], 4.0)}, operation="FLOOR").outputs[0], 3.0)
+    f = op(M, "MULTIPLY_ADD", tau, n, op(M, "MULTIPLY", c[1], 211.0))
+    a = op(M, "MULTIPLY", op(M, "POWER", c[0], 2.0), amp)
+    dx = op(M, "MULTIPLY", seno(M, f), a)
+    dy = op(M, "MULTIPLY", seno(M, op(M, "ADD", f, 1.9)), op(M, "MULTIPLY", a, 0.6))
+    v = M("ShaderNodeCombineXYZ", {0: dx, 1: dy}).outputs[0]
+    M("NodeGroupOutput", {0: M("GeometryNodeSetPosition", {"Geometry": ent, "Offset": v}).outputs[0]})
+    ob.modifiers.new("Aleteo", "NODES").node_group = g
+
+
+def plantar(x, y, col, nombre, s=None, mueve=True):
     """Coloca instancias de una colección sobre el terreno con nodos de geometría."""
     n = len(x)
     if s is None:
         s = rng.uniform(0.6, 1.25, n)
+    # el azar se sortea antes de recortar: la imagen es idéntica con o sin --recorte
+    rot = np.stack([rng.normal(0.05, 0.09, n), rng.normal(0.12, 0.09, n), rng.uniform(0, 2 * np.pi, n)], -1)
+    cual = rng.integers(0, len(col.objects), n)
+    az = np.random.default_rng(n).random(n)
+    if A.recorte:
+        ok = (y > -1.5) & (np.abs(x) < 0.74 * np.maximum(y, 0) + 2.5)
+        x, y, s, rot, cual, az = x[ok], y[ok], s[ok], rot[ok], cual[ok], az[ok]
+        n = len(x)
     me = bpy.data.meshes.new(nombre)
     me.vertices.add(n)
     me.vertices.foreach_set("co", np.stack([x, y, altura(x, y)], -1).astype(np.float32).ravel())
-    rot = np.stack([rng.normal(0.05, 0.09, n), rng.normal(0.12, 0.09, n), rng.uniform(0, 2 * np.pi, n)], -1)
     me.attributes.new("giro", "FLOAT_VECTOR", "POINT").data.foreach_set("vector", rot.astype(np.float32).ravel())
     me.attributes.new("escala", "FLOAT", "POINT").data.foreach_set("value", s.astype(np.float32))
-    me.attributes.new("cual", "INT", "POINT").data.foreach_set("value", rng.integers(0, len(col.objects), n).astype(np.int32))
+    me.attributes.new("cual", "INT", "POINT").data.foreach_set("value", cual.astype(np.int32))
+    me.attributes.new("azar", "FLOAT", "POINT").data.foreach_set("value", az.astype(np.float32))
     ob = bpy.data.objects.new(nombre, me)
     esc.collection.objects.link(ob)
     g = bpy.data.node_groups.new(nombre, "GeometryNodeTree")
@@ -270,6 +334,10 @@ def plantar(x, y, col, nombre, s=None):
     ci = M("GeometryNodeCollectionInfo", {"Collection": col, "Separate Children": True, "Reset Children": True}).outputs[0]
     pts = M("GeometryNodeMeshToPoints", {"Mesh": ent}).outputs[0]
     rt = M("FunctionNodeEulerToRotation", {0: atr("giro", "FLOAT_VECTOR")}).outputs[0]
+    if mueve:
+        eje = (-math.sin(RUMBO), math.cos(RUMBO), 0.0)
+        giro_v = M("FunctionNodeAxisAngleToRotation", {"Axis": eje, "Angle": viento(M, atr("azar", "FLOAT"))}).outputs[0]
+        rt = M("FunctionNodeRotateRotation", {0: rt, 1: giro_v}, rotation_space="GLOBAL").outputs[0]
     ins = M("GeometryNodeInstanceOnPoints", {"Points": pts, "Instance": ci, "Pick Instance": True,
             "Instance Index": atr("cual", "INT"), "Rotation": rt, "Scale": atr("escala", "FLOAT")}).outputs[0]
     M("NodeGroupOutput", {0: ins})
@@ -291,6 +359,11 @@ def sembrar(nombre, col, r0, r1, dens, esc_, apertura=math.pi):
         x, y, s = x[ok], y[ok], s[ok]
     plantar(x, y, col, nombre, s)
 
+
+for ob in cerca.objects:
+    aleteo(ob, 0.030)
+for ob in media.objects:
+    aleteo(ob, 0.030)
 
 sembrar("Pasto_cerca", cerca, 0.0, 34, 70, (0.75, 1.25))
 sembrar("Pasto_medio", media, 32, 100, 17, (0.8, 1.3))
@@ -332,7 +405,7 @@ ra, aa = np.sqrt(rng.uniform(330 ** 2, 1500 ** 2, 60000)), rng.uniform(-0.9, 0.9
 xa, ya = ra * np.sin(aa), ra * np.cos(aa)
 grupo = (np.sin(xa * 0.021 + 2 * np.sin(ya * 0.008)) + np.sin(ya * 0.017 + 1.6 * np.sin(xa * 0.011) + 1) + 0.6 * np.sin(xa * 0.063 + ya * 0.05))
 ok = (grupo > 1.35) | (rng.random(60000) < 0.004)
-plantar(xa[ok], ya[ok], arboles, "Arboles")
+plantar(xa[ok], ya[ok], arboles, "Arboles", mueve=False)
 
 # ------------------------------------------------------------------ luz, cielo, cámara
 
@@ -410,10 +483,35 @@ esc.view_settings.view_transform = "Standard"
 r.image_settings.file_format = "OPEN_EXR"
 r.image_settings.color_depth = "32"
 r.filepath = os.path.abspath(A.salida) + ".exr"
+r.fps = FPS
+esc.frame_start, esc.frame_end = 1, round(DURACION * FPS)
+esc.frame_set(1)
 print(f"escena lista en {time.time() - t0:.1f}s", flush=True)
 if A.blend:
     img.pack()
     bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(A.blend), compress=True)
-if not A.sin_render:
+if A.cuadros:
+    # Tramas listas para video: si se interrumpe, continúa donde se quedó.
+    os.makedirs(A.salida, exist_ok=True)
+    rango_, _, paso = A.cuadros.partition(":")
+    a, b = map(int, rango_.split("-"))
+    # En movimiento no se distinguen los rebotes finos de luz; así cada cuadro tarda menos.
+    c.max_bounces, c.diffuse_bounces, c.transmission_bounces, c.glossy_bounces = 3, 2, 2, 1
+    c.use_light_tree = False
+    # El cielo no cambia: el primer cuadro va completo y los demás solo la franja con pasto.
+    r.border_min_x, r.border_max_x, r.border_min_y, r.border_max_y = 0, 1, 0, 0.545
+    r.use_crop_to_border = True
+    r.image_settings.color_depth = "16"
+    for f in range(a, b + 1, int(paso or 1)):
+        ruta = os.path.join(os.path.abspath(A.salida), f"{f:04d}.exr")
+        if os.path.exists(ruta):
+            continue
+        esc.frame_set(f)
+        r.use_border = f != a
+        r.filepath = ruta
+        t1 = time.time()
+        bpy.ops.render.render(write_still=True)
+        print(f"cuadro {f}: {time.time() - t1:.1f}s", flush=True)
+elif not A.sin_render:
     bpy.ops.render.render(write_still=True)
     print(f"render listo en {time.time() - t0:.1f}s", flush=True)

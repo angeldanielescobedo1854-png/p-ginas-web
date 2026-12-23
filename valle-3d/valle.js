@@ -58,7 +58,7 @@ const az = -100 * PI / 180, el = 23 * PI / 180;
 const uni = {
   uSol: { value: new THREE.Vector3(sin(az) * cos(el), sin(el), -cos(az) * cos(el)) },
   uT: { value: 0 },
-  uViento: { value: quieto ? 0 : 1 },
+  uViento: { value: 0 },
   uCielo: { value: null },
 };
 
@@ -69,6 +69,14 @@ float ruido(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f);
   return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y); }
 float fbm(vec2 p){ float s=0.,a=.5; for(int i=0;i<4;i++){ s+=a*ruido(p); p=p*2.03+17.1; a*=.5; } return s; }
 float nube(vec2 p){ float d=distance(p,vec2(4.,-18.)); return 1.-smoothstep(.42,.60,fbm(p*.0125+vec2(3.1,1.7)))*smoothstep(28.,60.,d)*.72; }
+// Ráfagas que recorren el valle: las mismas ondas de fuente/terreno.py (RAFAGAS). Devuelve 0..1.
+float onda(vec2 p,float L,float a,float n,float f){ float k=6.2831853/L; return sin(k*(p.x*cos(a)+p.y*sin(a))-uT*n*1.2566371+f); }
+float rafaga(vec2 xz){
+  vec2 p=vec2(xz.x,-xz.y);
+  p+=vec2(1.3*sin(p.y*.33),.9*sin(p.x*.41));
+  float s=.46*onda(p,14.5,.40,1.,.4)+.30*onda(p,7.6,-.10,2.,2.1)+.18*onda(p,5.1,.73,3.,4.4)+.10*onda(p,3.,.13,5.,1.2);
+  return smoothstep(-.55,.85,s*(.8+.2*sin(uT*.37)));
+}
 vec3 revelar(vec3 c, float d){
   c=mix(c, vec3(.31,.385,.50), 1.-exp(-d/5200.));
   c=1.-exp(-1.35*max(c,0.));
@@ -82,23 +90,27 @@ const matPasto = new THREE.ShaderMaterial({
   side: THREE.DoubleSide, uniforms: uni,
   vertexShader: COMUN + /* glsl */`
 attribute vec3 tinte; attribute vec4 lugar; attribute vec4 forma;   // lugar: xyz+giro · forma: escala, nx, nz, azar
-varying vec3 vT, vN, vS, vP; varying float vSol, vAz, vM;
+varying vec3 vT, vN, vS, vP; varying float vSol, vAz, vM, vR;
 void main(){
   float c=cos(lugar.w), s=sin(lugar.w);
   mat3 R=mat3(c,0.,-s, 0.,1.,0., s,0.,c);
   vec3 p=R*position*forma.x;
   float t=tinte.x, h2=t*t;
-  float raf=fbm(lugar.xz*.16+vec2(uT*.55,-uT*.22));
-  float viento=(raf-.32)*.34+sin(uT*2.3+lugar.x*1.7+lugar.z*1.1+tinte.y*6.)*.022;
-  p.x+=(.05+viento*uViento)*h2*forma.x; p.z+=.05*viento*uViento*h2; p.y-=abs(viento)*.18*h2*uViento;
+  float raf=rafaga(lugar.xz);
+  // cada mata se dobla desde la base; la hoja tiembla más cuando la ráfaga la vence
+  float ang=(.03+.33*raf)*(.75+.5*forma.w)+sin(uT*(5.+4.*forma.w)+forma.w*97.)*(.010+.030*raf);
+  ang=mix(.10,ang,uViento)*t;
+  float ale=sin(uT*(3.5+4.*tinte.y)+tinte.y*211.+forma.w*40.)*.026*h2*uViento;
+  float ca=cos(ang), sa=sin(ang); vec2 rumbo=vec2(.961,-.276);
+  float y0=p.y; p.y=y0*ca; p.xz+=rumbo*y0*sa+vec2(ale,ale*.6);
   vec4 w=vec4(p+lugar.xyz,1.);
   vec3 q=w.xyz;
-  vT=tinte; vN=R*normal; vS=vec3(forma.y,sqrt(max(0.,1.-forma.y*forma.y-forma.z*forma.z)),forma.z);
+  vR=(raf-.45)*uViento; vT=tinte; vN=R*normal; vS=vec3(forma.y,sqrt(max(0.,1.-forma.y*forma.y-forma.z*forma.z)),forma.z);
   vP=q; vAz=forma.w; vSol=nube(lugar.xz); vM=ruido(lugar.xz*.31+4.);
   gl_Position=projectionMatrix*viewMatrix*w;
 }`,
   fragmentShader: COMUN + /* glsl */`
-varying vec3 vT, vN, vS, vP; varying float vSol, vAz, vM;
+varying vec3 vT, vN, vS, vP; varying float vSol, vAz, vM, vR;
 void main(){
   float d=distance(cameraPosition,vP);
   float t=mix(vT.x,.80,smoothstep(14.,90.,d)*.62);          // de lejos solo se ven las puntas
@@ -124,6 +136,7 @@ void main(){
   float ao=mix(.16,1.,smoothstep(0.,.85,t));
   vec3 amb=mix(vec3(.16,.20,.10),vec3(.50,.62,.82),.5+.5*N.y)*ao*1.05;
   vec3 c=col*(sol*som*dif+amb)+col*vec3(1.25,1.3,.55)*sol*som*atras+sol*som*brillo*.30;
+  c*=1.+.20*vR*smoothstep(.2,.9,t);                          // la ráfaga aclara el pasto al peinarlo
   gl_FragColor=vec4(revelar(c,d),1.);
 }`,
 });
@@ -303,11 +316,21 @@ function ir(nombre, ya) {
   if (ya || quieto) { camara.position.copy(v.p); ctl.target.copy(v.o); vuelo = null; return; }
   vuelo = { p0: camara.position.clone(), o0: ctl.target.clone(), v, t: 0 };
 }
-function marcar(id) { document.querySelectorAll('nav button').forEach(b => b.setAttribute('aria-pressed', b.id === id)); }
+function marcar(id) { document.querySelectorAll('nav button:not(#viento)').forEach(b => b.setAttribute('aria-pressed', b.id === id)); }
 document.querySelectorAll('[data-vista]').forEach(b => b.addEventListener('click', () => {
-  $('final').classList.remove('ver'); marcar(b.id); ir(b.dataset.vista);
+  $('final').classList.remove('ver'); reproducir(); marcar(b.id); ir(b.dataset.vista);
 }));
-$('v-final').addEventListener('click', () => { $('final').classList.add('ver'); marcar('v-final'); });
+const video = $('final');
+function reproducir() {
+  if (video.classList.contains('ver') && soplar) video.play().catch(() => {}); else video.pause();
+}
+$('v-final').addEventListener('click', () => { video.classList.add('ver'); marcar('v-final'); reproducir(); });
+
+// Viento: encendido, salvo que el equipo pida menos movimiento; el botón siempre manda.
+let soplar = !quieto;
+function verViento() { $('viento').setAttribute('aria-pressed', soplar); reproducir(); }
+$('viento').addEventListener('click', () => { soplar = !soplar; verViento(); });
+verViento();
 ctl.addEventListener('start', () => { vuelo = null; marcar(null); });
 
 function medida() {
@@ -335,6 +358,7 @@ try {
   sembrar([0, 1, 2, 3].map(k => mata(26, .2, [.18, .44], [.009, .016], 3, 1.05, k ? 0 : 1)), 9.5, 32, 26 * f, [.75, 1.25], 20, 3); await pausa();
   sembrar([0, 1, 2].map(() => mata(34, .6, [.20, .48], [.028, .05], 2, .95)), 31, 115, 2.6 * f, [.8, 1.3], 20, 3);
   cielo(await tex);
+  uni.uViento.value = soplar ? 1 : 0;
   medida(); ir('bajo', true);
   espera.classList.add('listo');
   requestAnimationFrame(cuadro);
@@ -350,6 +374,7 @@ function cuadro(ms) {
   requestAnimationFrame(cuadro);
   const dt = Math.min(.05, (ms - antes) / 1000 || 0), real = ms - antes; antes = ms;
   if ($('final').classList.contains('ver')) return;
+  uni.uViento.value += ((soplar ? 1 : 0) - uni.uViento.value) * Math.min(1, dt * 2.2);      // arranca y amaina poco a poco
   uni.uT.value += dt;
   if (vuelo) {
     vuelo.t = Math.min(1, vuelo.t + dt / 1.6);

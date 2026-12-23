@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Valle verde en 3D</title>
-<meta name="claude:search" content="Escena 3D interactiva de un valle de pasto verde con una colina cercana, vista desde muy abajo. Se arrastra para girar, se acerca con la rueda o dos dedos, y se compara con el render final fotorrealista. Paisaje, pradera, terreno, grass field.">
+<meta name="claude:search" content="Escena 3D interactiva de un valle de pasto verde con una colina cercana, vista desde muy abajo. Se arrastra para girar, se acerca con la rueda o dos dedos, y se compara con el video final fotorrealista. El viento mueve el pasto en ráfagas y se puede apagar. Paisaje, pradera, terreno, grass field.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 :root{color-scheme:dark;--tinta:#f7f8f2;--hoja:#17301a}
@@ -20,9 +20,12 @@ nav{position:fixed;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transfo
 button{min-height:44px;padding:0 16px;border:0;border-radius:11px;background:none;color:inherit;font:inherit;font-weight:500;cursor:pointer}
 @media(hover:hover){button:hover{background:rgb(255 255 255/.12)}}
 button::first-letter{text-transform:uppercase}
+#viento{margin-left:9px;position:relative}
+#viento::before{content:"";position:absolute;left:-7px;top:10px;bottom:10px;width:1px;background:rgb(255 255 255/.25)}
+#viento[aria-pressed=false]{opacity:.72}
 button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 button[aria-pressed=true]{background:#dcefb0;color:var(--hoja)}
-@media(max-width:480px){button{padding:0 11px;font-size:15px}button .ancho{display:none}}
+@media(max-width:480px){button{padding:0 9px;font-size:15px}button .ancho{display:none}}
 @media(max-aspect-ratio:1/1){#final{object-position:74% 50%}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -30,13 +33,14 @@ button[aria-pressed=true]{background:#dcefb0;color:var(--hoja)}
 </head>
 <body>
 <canvas id="lienzo" aria-label="Valle de pasto verde en 3D. Arrastra para girar la vista."></canvas>
-<img id="final" src="render.jpg" alt="Render final: valle de pasto verde visto casi a ras del suelo, con una colina cercana a la derecha y cielo azul con nubes">
+<video id="final" src="viento.mp4" poster="render.jpg" loop muted playsinline preload="auto" aria-label="Render final en video: el viento mueve el pasto de un valle verde visto casi a ras del suelo, con una colina cercana a la derecha y cielo azul con nubes"></video>
 <div id="espera" role="status">Sembrando el pasto…</div>
 <nav aria-label="Vistas">
   <button id="v-bajo" data-vista="bajo" aria-pressed="true"><span class="ancho">Ángulo </span>bajo</button>
   <button id="v-colina" data-vista="colina" aria-pressed="false">Colina</button>
   <button id="v-aire" data-vista="aire" aria-pressed="false"><span class="ancho">Desde el </span>aire</button>
   <button id="v-final" aria-pressed="false">Render<span class="ancho"> final</span></button>
+  <button id="viento" aria-pressed="true">Viento</button>
 </nav>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script>
 <script type="module" src="valle.js"></script>
