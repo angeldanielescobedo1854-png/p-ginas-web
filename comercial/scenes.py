@@ -35,6 +35,9 @@ def reset():
 def cam(loc, tgt, lens=50, roll=0., focus=None, sh=(0, 0, 0)):
     o = X.cam; l = Vector(loc)+Vector(sh); t = Vector(tgt)+Vector(sh)*.4; q = (t-l).to_track_quat('-Z', 'Y').to_matrix() @ Matrix.Rotation(roll, 3, 'Z'); e = q.to_euler('XYZ', o.rotation_euler); o.location = l; o.rotation_euler = e; o.data.lens = lens
     o.data.dof.focus_distance = focus if focus else (t-l).length
+def face(u, prev):
+    """Orienta +Z hacia u sin alabeo ni saltos de 180/360 grados (evita fallos del motion blur)."""
+    z = math.atan2(u[0], -u[1]); z += 2*pi*round((prev[2]-z)/(2*pi)); return (math.acos(max(-1, min(1, u[2]))), 0, z)
 def dof(fs):
     d = X.cam.data.dof; d.use_dof = True; d.aperture_fstop = fs; d.aperture_blades = 0
 def area(loc, tgt, size, power, col=(1, .95, .87), name='key', spread=pi, sy=None):
@@ -94,7 +97,7 @@ def whip_out(f, amp, end, n=5): return amp*ei(seg(f, end-n, end), 3)
 def s1():
     world((.030, .004, .006), (0, 0, 0), k=.25, amb=(.5, .12, .03), rad=.6); gold = F.plain('gold', (1., .43, .02), .27, metal=1.); nt = gold.node_tree; bs = next(n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED'); bs.inputs['Emission Color'].default_value = (1, .36, .01, 1); em = bs.inputs['Emission Strength']; animprop(em, 'default_value')
     r, ring, til = B.mark(gold, scale=1.6, extrude=.16); A(r, til)
-    bpy.ops.mesh.primitive_uv_sphere_add(segments=32, ring_count=16, radius=1); dot = A(bpy.context.object); dot.data.materials.append(F.plain('dot', (1, .62, .16), emit=14))
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=160, ring_count=80, radius=1); dot = A(bpy.context.object); dot.data.materials.append(F.plain('dot', (1, .62, .16), emit=14))
     L = [area((-5, -5, 5), (0, 0, 0), 3, 0, (1, .85, .6)), area((5, -3, 2), (0, 0, 0), 2, 0, (1, .5, .2)), area((0, 4, 3), (0, 0, 0), 4, 0, (1, .35, .08))]
     for l in L: animprop(l.data, 'energy')
     sweep = A(area((-6, -2.4, 0), (0, 0, 0), .5, 900, (1, .9, .7), sy=6)); animprop(sweep.data, 'energy')
@@ -127,14 +130,14 @@ SPREAD = dict(bun_bottom=-2.75, sauce_a=-2.15, lettuce_b=-1.72, patty_a=-1.28, c
 def s2a():
     redworld(); studio((0, 0, 0), 1.5); area((0, -3, -6), (0, 0, 0), 4, 260, (1, .5, .3)); root, P = B.F.burger(0); base = {k: (z, P[k].rotation_euler[2]) for k, z in F.STACK}; A(*P.values()); rs = np.random.RandomState(4); keys = list(P)
     cr = bits(90, 'crumb', 5, (.012, .04), (.75, .36, .08)); C = np.c_[rs.uniform(-3.4, 3.4, 90), rs.uniform(-3.4, 3.4, 90), rs.uniform(-3.4, 3.4, 90)]; dr = bits(26, 'sauce', 6, (.03, .085), (.90, .50, .25)); Dr = np.c_[sph(rs, 26)*np.array([2.2, 2.2, .6])]
-    big = B.poly_obj('bigring', B.ring(1, .7, False), F.plain('bigr', (.62, .018, .016), .5), .03, .01); big.scale = (6.2,)*3; big.location = (0, 0, 0); A(big)
+    big = B.poly_obj('bigring', B.ring(1, .7, False), F.plain('bigr', (.62, .018, .016), .5), .03, .01); big.cycles.use_motion_blur = False; big.scale = (6.2,)*3; big.location = (0, 0, 0); A(big)
     def up(f):
         e = eo(seg(f, 0, 13), 4)
         for i, k in enumerate(keys): z, r0 = base[k]; o = P[k]; o.location = (.10*math.sin(i*1.9+f*.045)*e, .10*math.cos(i*2.3+f*.04)*e, lerp(z-1.15, SPREAD[k]+.05*math.sin(f*.09+i), e)); w = (-1)**i*(.010+.004*(i % 3)); o.rotation_euler = (.13*math.sin(i*1.7+f*.05)*e, .13*math.cos(i*1.3+f*.045)*e, r0+w*f+.5*e*(-1)**i)
         for i, o in enumerate(cr): o.location = C[i]*lerp(.35, 1, e)+np.array([0, 0, -.006*f]); o.rotation_euler = (f*.05+i, f*.03, 0)
         for i, o in enumerate(dr): o.location = Dr[i]*lerp(.3, 1+.004*f, e)+np.array([0, 0, 2 if i % 2 else -2.2])*e
         a = lerp(-2.45, -.85, eio(seg(f, -8, 66))); el = lerp(.10, .30, eio(seg(f, 0, 60))); d = lerp(4.4, 9.9, eo(seg(f, 0, 14), 3))-1.1*eio(seg(f, 16, 60))+whip_out(f, -3.5, 60)
-        loc = (d*math.cos(a)*math.cos(el), d*math.sin(a)*math.cos(el), d*math.sin(el)); u = -Vector(loc).normalized(); big.location = u*7; big.rotation_euler = Vector(u).to_track_quat('Z', 'Y').to_matrix().to_euler('XYZ', big.rotation_euler); cam(loc, (0, 0, -.05), 31, .10*math.sin(f*.04), sh=shake(f, 0, .12))
+        loc = (d*math.cos(a)*math.cos(el), d*math.sin(a)*math.cos(el), d*math.sin(el)); u = -Vector(loc).normalized(); big.location = u*7; big.rotation_euler = face(u, big.rotation_euler); cam(loc, (0, 0, -.05), 31, .10*math.sin(f*.04), sh=shake(f, 0, .12))
     dof(1.1); return up
 def macro_burger(k=1.): redworld(); studio((0, 0, 1.1), k); root, P = F.burger(0); return root, P
 def s2b():
@@ -348,7 +351,7 @@ def s5():
 
 # ================================================================ ESCENA 6
 def s6a():
-    redworld(); studio((0, 0, 0), 1.7); area((0, -7, 5), (0, 0, 0), 5, 300); root = A(F.empty('h')); b, P = F.burger(0, root); b.location = (0, 0, -1.15); V = fry_set(); nug = [hide(F.nugget(i)) for i in range(4)]; big = A(B.poly_obj('bigr', B.ring(1, .72, False), F.plain('bigr', (.62, .018, .016), .5), .03, .01)); IT = []
+    redworld(); studio((0, 0, 0), 1.7); area((0, -7, 5), (0, 0, 0), 5, 300); root = A(F.empty('h')); b, P = F.burger(0, root); b.location = (0, 0, -1.15); V = fry_set(); nug = [hide(F.nugget(i)) for i in range(4)]; big = A(B.poly_obj('bigr', B.ring(1, .72, False), F.plain('bigr', (.62, .018, .016), .5), .03, .01)); big.cycles.use_motion_blur = False; IT = []
     fb = B.fries_box(); B.fries_in_box(fb, V, 40); dk = B.drink(.84, drops=420, ice=6)['root']; bg = B.bag(); ct = B.carton(); b2, _ = F.burger(6)
     for o, a, r, z, h, s in ((fb, 0, 3.3, .1, .95, 1.05), (dk, 1.26, 3.3, .2, .9, 1.1), (bg, 2.52, 3.6, .0, 1.05, 1.), (ct, 3.77, 3.3, -.3, .5, .85), (b2, 5.03, 3.4, .3, 1.15, .72)): e = A(F.empty('e')); o.parent = e; o.location = (0, 0, -h); IT.append((e, a, r, z, s, 0))
     rs = np.random.RandomState(17)
@@ -361,7 +364,7 @@ def s6a():
             q = a+.022*f; R = r*lerp(.2, 1, k)*(1+1.15*eio(seg(f, 44, 60))+out*1.6); o.location = (R*math.cos(q), R*math.sin(q), z+.12*math.sin(f*.09+i)); o.scale = (max(1e-4, s*min(1, max(0, k))*(1-out*.4)),)*3; o.rotation_euler = tuple(R0[i]+np.array([.04, .03, .05])*f) if tumble else (.22*math.sin(i*2+f*.06), .22*math.cos(i*1.7+f*.05), q+pi/2+.3*math.sin(f*.05+i))
         for i, o in enumerate(cr): o.location = C[i]*lerp(.3, 1, k)
         root.rotation_euler = (.07*math.sin(f*.08), .07*math.cos(f*.08), .012*f); root.location = (0, 0, .06*math.sin(f*.1)); th = -pi/2-2*pi*eio(seg(f, -7, 50))+.1; el = .20+.16*math.sin(pi*seg(f, 0, 48)); d = lerp(6, 9.4, eo(seg(f, 0, 12)))-5.7*eio(seg(f, 46, 66))-.9*ei(seg(f, 65, 72), 2); loc = Vector((d*math.cos(th)*math.cos(el), d*math.sin(th)*math.cos(el), d*math.sin(el)))
-        u = -loc.normalized(); big.location = u*8.; big.scale = (5.6,)*3; big.rotation_euler = u.to_track_quat('Z', 'Y').to_matrix().to_euler('XYZ', big.rotation_euler); cam(loc, (0, 0, .05*seg(f, 46, 66)), lerp(33, 42, eio(seg(f, 46, 68))), .16*math.sin(pi*seg(f, 0, 48)), max(.5, d-lerp(0, 1.05, seg(f, 46, 60))))
+        u = -loc.normalized(); big.location = u*8.; big.scale = (5.6,)*3; big.rotation_euler = face(u, big.rotation_euler); cam(loc, (0, 0, .05*seg(f, 46, 66)), lerp(33, 42, eio(seg(f, 46, 68))), .16*math.sin(pi*seg(f, 0, 48)), max(.5, d-lerp(0, 1.05, seg(f, 46, 60))))
     dof(1.2); return up
 def s6b():
     world((.80, .030, .020), (.42, .008, .012), amb=(1, .8, .6), k=.55, rad=.9); g = F.plain('mango', COL['mango'], .24, coat=.8, emit=.04); area((-6, -7, 6), (0, 0, 0), 4, 700); area((6, -5, 3), (0, 0, 0), 2.5, 240, (1, .8, .6)); area((0, 3, 5), (0, 0, 0), 4, 420, (1, .6, .3)); r, ring, til = B.mark(g, extrude=.14); A(r, til); r1, l1 = txt(B.SLOGAN, COL['white'], 8.0, 'wide', extrude=.12); r1.location = (0, 0, -.62); r2, l2 = txt(B.WORDMARK, COL['mango'], 2.9, 'wide', extrude=.12); r2.location = (0, 0, -1.72)
