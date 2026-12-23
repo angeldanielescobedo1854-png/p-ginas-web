@@ -1,0 +1,6 @@
+assets
+cache/
+frames/
+post/
+__pycache__/
+*.wav
