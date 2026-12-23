@@ -28,13 +28,13 @@ def leer(ruta):
 
 
 rutas = sorted(glob.glob(os.path.join(sys.argv[1], "*.exr")))
-base = leer(rutas[0])
+base = leer(rutas.pop(0))                                # 0000.exr: toma completa con el cielo
 H, W = base.shape[:2]
 yy, xx = np.mgrid[-1:1:H * 1j, -1:1:W * 1j]
 vin = (1 - 0.10 * np.clip(xx ** 2 + yy ** 2 - 0.6, 0, None))[..., None]
 ff = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}",
                        "-r", str(FPS), "-i", "-", "-vf", "scale=out_color_matrix=bt709:out_range=tv", "-c:v", "libx264", "-preset", "slow",
-                       "-crf", "18", "-pix_fmt", "yuv420p", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709",
+                       "-crf", "16", "-bf", "0", "-pix_fmt", "yuv420p", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709",
                        "-movflags", "+faststart", sys.argv[2]], stdin=subprocess.PIPE)
 for n, ruta in enumerate(rutas):
     c = base.copy()

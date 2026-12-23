@@ -277,7 +277,7 @@ def viento(M, azar_):
     g = M("ShaderNodeMapRange", {0: suma, 1: -0.55, 2: 0.85, 3: 0.03, 4: 0.235}, interpolation_type="SMOOTHSTEP").outputs[0]
     # cada mata responde distinto y tiembla más cuando la ráfaga la dobla
     g = op(M, "MULTIPLY", g, op(M, "MULTIPLY_ADD", azar_, 0.5, 0.75))
-    n = op(M, "ADD", M("ShaderNodeMath", {0: op(M, "MULTIPLY", azar_, 5.0)}, operation="FLOOR").outputs[0], 5.0)
+    n = op(M, "ADD", M("ShaderNodeMath", {0: op(M, "MULTIPLY", azar_, 5.0)}, operation="FLOOR").outputs[0], 3.0)
     t = seno(M, op(M, "MULTIPLY_ADD", tau, n, op(M, "MULTIPLY", azar_, 97.0)))
     return op(M, "MULTIPLY_ADD", t, op(M, "MULTIPLY_ADD", g, 0.10, 0.006), g)
 
@@ -291,7 +291,7 @@ def aleteo(ob, amp):
     ent = M("NodeGroupInput").outputs[0]
     c = M("FunctionNodeSeparateColor", {0: M("GeometryNodeInputNamedAttribute", {"Name": "tinte"}, data_type="FLOAT_COLOR").outputs[0]}).outputs
     tau = ciclo(M)
-    n = op(M, "ADD", M("ShaderNodeMath", {0: op(M, "MULTIPLY", c[1], 4.0)}, operation="FLOOR").outputs[0], 3.0)
+    n = op(M, "ADD", M("ShaderNodeMath", {0: op(M, "MULTIPLY", c[1], 4.0)}, operation="FLOOR").outputs[0], 2.0)
     f = op(M, "MULTIPLY_ADD", tau, n, op(M, "MULTIPLY", c[1], 211.0))
     a = op(M, "MULTIPLY", op(M, "POWER", c[0], 2.0), amp)
     dx = op(M, "MULTIPLY", seno(M, f), a)
@@ -498,16 +498,16 @@ if A.cuadros:
     # En movimiento no se distinguen los rebotes finos de luz; así cada cuadro tarda menos.
     c.max_bounces, c.diffuse_bounces, c.transmission_bounces, c.glossy_bounces = 3, 2, 2, 1
     c.use_light_tree = False
-    # El cielo no cambia: el primer cuadro va completo y los demás solo la franja con pasto.
+    # El cielo no cambia: 0000.exr es la toma completa y cada cuadro es solo la franja con pasto.
     r.border_min_x, r.border_max_x, r.border_min_y, r.border_max_y = 0, 1, 0, 0.545
     r.use_crop_to_border = True
     r.image_settings.color_depth = "16"
-    for f in range(a, b + 1, int(paso or 1)):
+    for f in [0, *range(a, b + 1, int(paso or 1))]:
         ruta = os.path.join(os.path.abspath(A.salida), f"{f:04d}.exr")
         if os.path.exists(ruta):
             continue
-        esc.frame_set(f)
-        r.use_border = f != a
+        esc.frame_set(f or 1)
+        r.use_border = f > 0
         r.filepath = ruta
         t1 = time.time()
         bpy.ops.render.render(write_still=True)
