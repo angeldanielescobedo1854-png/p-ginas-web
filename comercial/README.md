@@ -15,4 +15,7 @@ export TZ_WORK=/ruta/de/trabajo      # con tex/ (HDRI y texturas) y fonts/kanit.
 src/render.sh                        # reanudable
 python3 src/audio.py $TZ_WORK/audio.wav
 python3 src/finish.py $TZ_WORK/fr $TZ_WORK/audio.wav turbazo_4k.mp4
+
+# Cierre sin marca (solo el lema, con espacio arriba para un logotipo propio)
+TZ_CIERRE=sin_marca python3 src/shots.py --shots logo --res 2560x1440 --spp 12 --out $TZ_WORK/fr2
 ```

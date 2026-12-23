@@ -309,12 +309,20 @@ def s_logo(a,b):
     A.text('UNLEASH THE SPEED.',680,11.8,.86,(0,-.130),mats=text_mats(WHITE,1.6),grow=.0004,depth=.10)
     ln=area((-7,2,3),(0,0,0),500,(1,1,1),.4,4); A.val(ln,'location',lambda f:-8+16*ss(662,690,f),0); area((0,-4,3),(0,0,0),120,MAGENTA,5,1); area((0,5,3),(0,0,0),160,(.7,.8,1),5,1)
     sparks(A,90,hit,(0,.4,-.2),(0,0,.0),(.16,.09,.05),glow('sk',(.5,1,.06),20),11,26,.014,.0008,1.0,2)
+def s_close(a,b):
+    """cierre sin marca: solo el lema; el tercio superior queda en negro para colocar un logotipo en edición"""
+    sc,cam=new_scene('photo_studio_loft_hall',.55,rot=20,tint=(.8,.75,1.0),cam_bg=(0,0,0)); FOG.update(den=0); A=Anim(a,b)
+    A.cam(cam,lambda f:((0,0,11.8),(0,0,0),50,0,np.array([0,1.,0])),.25)
+    o=A.text('UNLEASH THE SPEED.',660,11.8,.86,(0,-.130),mats=text_mats(WHITE,1.6),grow=.0004,depth=.10)
+    ln=area((-9,-1.4,2.2),(0,-1.1,0),420,LIME,.4,3); A.val(ln,'location',lambda f:-9+18*ss(676,694,f),0); area((0,-4,3),(0,-1.1,0),120,MAGENTA,5,1)
+    sparks(A,70,660,(0,-1.1,-.2),(0,-.01,0),(.17,.035,.05),glow('sk',(.5,1,.06),20),11,20,.014,.0016,1.0,2)
 SHOTS=[('streak',0,26,s_streak),('wheel',26,60,s_wheel),('ready',60,84,s_ready),('launch',84,100,s_launch),
  ('skywheel',100,115,s_sky_wheel),('skyside',115,135,s_sky_side),('faster',135,160,s_faster),('loopchase',160,177,s_loop_chase),('higher',177,196,s_higher),('further',196,220,s_further),
  ('city1',220,240,s_city1),('city2',240,260,s_city2),('mount1',260,281,s_mount1),('mount2',281,300,s_mount2),('tun1',300,316,s_tun1),('tun2',316,330,s_tun2),('fac1',330,350,s_fac1),('fac2',350,370,s_fac2),('des1',370,391,s_des1),('des2',391,410,s_des2),
  ('app1',410,432,s_app1),('app2',432,450,s_app2),('slow',450,530,s_slow),('land',530,550,s_land),
  ('mloop',550,560,s_m_loop),('mdes',560,570,s_des3),('mwheel',570,580,s_m_wheel),('mcity',580,590,s_city3),('mmount',590,600,s_mount3),('mfac',600,610,lambda a,b:s_fac2(a,b,1)),('mtun',610,620,s_tun3),
  ('final',620,654,s_final),('logo',654,720,s_logo)]
+if os.environ.get('TZ_CIERRE')=='sin_marca': SHOTS[-1]=('logo',654,720,s_close)
 def setup(sc,w,h,spp,out):
     r=sc.render; r.engine='CYCLES'; c=sc.cycles; c.samples=spp; c.use_adaptive_sampling=True; c.adaptive_threshold=.03; c.use_denoising=True; c.denoiser='OPENIMAGEDENOISE'
     for k,v in dict(denoising_prefilter='FAST',denoising_quality='BALANCED',max_bounces=5,diffuse_bounces=2,glossy_bounces=3,transmission_bounces=2,transparent_max_bounces=14,sample_clamp_indirect=4,sample_clamp_direct=40,caustics_reflective=False,caustics_refractive=False,use_light_tree=True,blur_glossy=.5).items():
