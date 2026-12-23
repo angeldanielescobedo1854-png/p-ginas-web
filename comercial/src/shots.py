@@ -47,12 +47,12 @@ def s_streak(a,b):
     for f in A.fr: e.default_value=14*math.exp(-max(0,f-13)*.22); e.keyframe_insert('default_value',frame=f)
     A.cam(cam,lambda f:((2.6-.03*f,-8.6+.05*f,1.0),(.0,0,.62),32),.6,2.8)
 def s_wheel(a,b):
-    sc,cam,p=dark(strength=.06); A=Anim(a,b); c=build('rayo',0); d=lambda f:max(0,f-37)**2.2*.0042*3
+    sc,cam,p=dark(strength=.06); A=Anim(a,b); c=build('rayo',0); d=lambda f:max(0,f-35)**2.0*.0060
     A.car(c,lambda f:((0,0,0),((1,0,0),(0,1,0),(0,0,1))),d,spin=.40,sq=lambda f:-.012*ss(40,56,f)); 
     k=area((0,-4,2),(0,0,.4),320,(.75,.85,1),.35,3); k.rotation_euler=(0,0,0)
     def kp(f): x=-7+13*ss(27,48,f); m=Vector((-1.2-x,3.2,-1.2)).to_track_quat('-Z','Y').to_matrix(); return ((x,-3.6,1.9),m)
     A.pose(k,kp); area((-4.5,-2,.6),(-1.3,-1,.4),60,LIME,.4,1.5); area((1.5,-2.5,.25),(-1.3,-1,.3),45,MAGENTA,.5,1)
-    A.cam(cam,lambda f:(lerp((-.35,-3.3,.62),(-1.02,-2.05,.47),ss(26,60,f)**.8),lerp((-1.2,-1,.46),(-1.31,-1,.44),ss(26,60,f)),lerp(60,72,ss(26,60,f)),.10-.16*ss(26,60,f)),.5+0,1.6)
+    A.cam(cam,lambda f:(lerp((-.35,-3.3,.62),(-.72,-2.62,.40),ss(26,60,f)**.8),lerp((-1.2,-1,.46),(-1.31,-1,.44),ss(26,60,f)),lerp(60,58,ss(26,60,f)),.10-.16*ss(26,60,f)),.5+0,1.6)
     sparks(A,50,46,(-1.35,-.95,.03),(-.30,-.05,.07),(.10,.05,.04),SPK(),1,10,.010,.006,.8,14,.01)
     puffs(A,16,44,(-1.55,-.95,.08),(-.10,-.05,.02),smoke((.6,.6,.7),.5),2,14,24,.25,1.3,.02)
 def s_ready(a,b):
