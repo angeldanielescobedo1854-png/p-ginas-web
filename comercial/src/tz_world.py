@@ -152,7 +152,7 @@ class Anim:
             if k<-rise: sc=0.0; z=0;yw=0
             else:
                 e=np.clip((k+rise)/rise,0,1)**2; sc=1+(1-e)*2.6+(.10*math.exp(-k*.55)*math.cos(k*1.5) if k>=0 else 0)+grow*max(k,0); yw=(1-e)*.9
-                if out and f>=out: sc*=1+(f-out)**2*.10
+                if out and f>=out: q_=min(1,(f-out)/8); sc=sc*(1-q_**1.6) if q_<1 else 0.0
             S=frac*W/w*sc; o.scale=(S,)*3 if sc else (1e-4,)*3
             m=mat3(rt,u,-d)@Matrix.Rotation(tilt[0]+yw,3,'Y')@Matrix.Rotation(tilt[1],3,'X'); q=m.to_quaternion()
             if last and q.dot(last)<0: q.negate()
