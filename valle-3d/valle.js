@@ -48,7 +48,7 @@ function pendiente(x, y) {
 /* ---------- escena ---------- */
 const lienzo = $('lienzo');
 const render = new THREE.WebGLRenderer({ canvas: lienzo, antialias: true, powerPreference: 'high-performance' });
-let escalaPx = Math.min(devicePixelRatio, movil ? 1.75 : 2);
+let escalaPx = Math.min(devicePixelRatio, movil ? 1.3 : 1.75);
 render.setPixelRatio(escalaPx);
 render.outputColorSpace = THREE.LinearSRGBColorSpace;      // los shaders ya entregan el color revelado
 const escena = new THREE.Scene();
@@ -59,16 +59,12 @@ const uni = {
   uSol: { value: new THREE.Vector3(sin(az) * cos(el), sin(el), -cos(az) * cos(el)) },
   uT: { value: 0 },
   uViento: { value: 0 },
+  uRaf: { value: null },
+  uAncho: { value: 1 },                    // con menos matas, cada una cubre más
   uCielo: { value: null },
 };
 
-const COMUN = /* glsl */`
-uniform vec3 uSol; uniform float uT, uViento;
-float h21(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
-float ruido(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f);
-  return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y); }
-float fbm(vec2 p){ float s=0.,a=.5; for(int i=0;i<4;i++){ s+=a*ruido(p); p=p*2.03+17.1; a*=.5; } return s; }
-float nube(vec2 p){ float d=distance(p,vec2(4.,-18.)); return 1.-smoothstep(.42,.60,fbm(p*.0125+vec2(3.1,1.7)))*smoothstep(28.,60.,d)*.72; }
+const RAFAGA = /* glsl */`
 // Ráfagas que recorren el valle: las mismas ondas de fuente/terreno.py (RAFAGAS). Devuelve 0..1.
 float onda(vec2 p,float L,float a,float n,float f){ float k=6.2831853/L; return sin(k*(p.x*cos(a)+p.y*sin(a))-uT*n*1.2566371+f); }
 float rafaga(vec2 xz){
@@ -76,7 +72,15 @@ float rafaga(vec2 xz){
   p+=vec2(1.3*sin(p.y*.33),.9*sin(p.x*.41));
   float s=.46*onda(p,14.5,.40,1.,.4)+.30*onda(p,7.6,-.10,2.,2.1)+.18*onda(p,5.1,.73,3.,4.4)+.10*onda(p,3.,.13,5.,1.2);
   return smoothstep(-.55,.85,s*(.8+.2*sin(uT*.37)));
-}
+}`;
+
+const COMUN = /* glsl */`
+uniform vec3 uSol; uniform float uT, uViento; uniform sampler2D uRaf; uniform float uAncho;
+float h21(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
+float ruido(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f);
+  return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y); }
+float fbm(vec2 p){ float s=0.,a=.5; for(int i=0;i<4;i++){ s+=a*ruido(p); p=p*2.03+17.1; a*=.5; } return s; }
+float nube(vec2 p){ float d=distance(p,vec2(4.,-18.)); return 1.-smoothstep(.42,.60,fbm(p*.0125+vec2(3.1,1.7)))*smoothstep(28.,60.,d)*.72; }
 vec3 revelar(vec3 c, float d){
   c=mix(c, vec3(.31,.385,.50), 1.-exp(-d/5200.));
   c=1.-exp(-1.35*max(c,0.));
@@ -89,14 +93,14 @@ vec3 revelar(vec3 c, float d){
 const matPasto = new THREE.ShaderMaterial({
   side: THREE.DoubleSide, uniforms: uni,
   vertexShader: COMUN + /* glsl */`
-attribute vec3 tinte; attribute vec4 lugar; attribute vec4 forma;   // lugar: xyz+giro · forma: escala, nx, nz, azar
-varying vec3 vT, vN, vS, vP; varying float vSol, vAz, vM, vR;
+attribute vec3 tinte; attribute vec4 lugar; attribute vec4 forma; attribute vec3 luz;   // lugar: xyz+giro · forma: escala, nx, nz, azar · luz: sol, brillo, tono
+varying vec3 vT, vN, vS, vP; varying float vSol, vAz, vM, vR, vL;
 void main(){
   float c=cos(lugar.w), s=sin(lugar.w);
   mat3 R=mat3(c,0.,-s, 0.,1.,0., s,0.,c);
-  vec3 p=R*position*forma.x;
+  vec3 p=R*position*forma.x; p.xz*=uAncho;
   float t=tinte.x, h2=t*t;
-  float raf=rafaga(lugar.xz);
+  float raf=texture2D(uRaf,lugar.xz/256.+.5).r;
   // cada mata se dobla desde la base; la hoja tiembla más cuando la ráfaga la vence
   float ang=(.03+.33*raf)*(.75+.5*forma.w)+sin(uT*(5.+4.*forma.w)+forma.w*97.)*(.010+.030*raf);
   ang=mix(.10,ang,uViento)*t;
@@ -106,18 +110,18 @@ void main(){
   vec4 w=vec4(p+lugar.xyz,1.);
   vec3 q=w.xyz;
   vR=(raf-.45)*uViento; vT=tinte; vN=R*normal; vS=vec3(forma.y,sqrt(max(0.,1.-forma.y*forma.y-forma.z*forma.z)),forma.z);
-  vP=q; vAz=forma.w; vSol=nube(lugar.xz); vM=ruido(lugar.xz*.31+4.);
+  vP=q; vAz=forma.w; vSol=luz.x; vM=luz.y; vL=luz.z;
   gl_Position=projectionMatrix*viewMatrix*w;
 }`,
   fragmentShader: COMUN + /* glsl */`
-varying vec3 vT, vN, vS, vP; varying float vSol, vAz, vM, vR;
+varying vec3 vT, vN, vS, vP; varying float vSol, vAz, vM, vR, vL;
 void main(){
   float d=distance(cameraPosition,vP);
   float t=mix(vT.x,.80,smoothstep(14.,90.,d)*.62);          // de lejos solo se ven las puntas
   vec3 col=mix(vec3(.018,.050,.008),vec3(.060,.138,.018),smoothstep(0.,.45,t));
   col=mix(col,vec3(.165,.275,.045),smoothstep(.35,1.,t));
   col=mix(col,vec3(.036,.108,.026),smoothstep(.45,1.,vT.y)*.65);
-  col=mix(col,vec3(.235,.325,.055),smoothstep(.40,.66,fbm(vP.xz*.11))*.5*smoothstep(.1,.8,t));
+  col=mix(col,vec3(.235,.325,.055),vL*.5*smoothstep(.1,.8,t));
   col*=mix(.70,1.28,vM)*mix(.86,1.14,vAz);
   col=mix(col,vec3(.42,.35,.15),vT.z);
   vec3 V=normalize(cameraPosition-vP), N=normalize(vN);
@@ -140,6 +144,26 @@ void main(){
   gl_FragColor=vec4(revelar(c,d),1.);
 }`,
 });
+
+/* ---------- lo que no cambia se calcula una sola vez, al sembrar ---------- */
+const fr = v => v - Math.floor(v);
+function h21(x, y) { x = fr(x * 123.34); y = fr(y * 456.21); const d = x * (x + 45.32) + y * (y + 45.32); return fr((x + d) * (y + d)); }
+function ruido(x, y) {
+  const i = Math.floor(x), j = Math.floor(y); let u = x - i, v = y - j;
+  u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v);
+  return (h21(i, j) * (1 - u) + h21(i + 1, j) * u) * (1 - v) + (h21(i, j + 1) * (1 - u) + h21(i + 1, j + 1) * u) * v;
+}
+function fbm(x, y) { let s = 0, a = .5; for (let i = 0; i < 4; i++) { s += a * ruido(x, y); x = x * 2.03 + 17.1; y = y * 2.03 + 17.1; a *= .5; } return s; }
+const nube = (x, z) => 1 - suave(.42, .60, fbm(x * .0125 + 3.1, z * .0125 + 1.7)) * suave(28, 60, hypot(x - 4, z + 18)) * .72;
+
+const lienzoRaf = new THREE.WebGLRenderTarget(256, 256, { depthBuffer: false });
+uni.uRaf.value = lienzoRaf.texture;
+const escRaf = new THREE.Scene(), camRaf = new THREE.Camera();
+escRaf.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
+  depthTest: false, uniforms: { uT: uni.uT },
+  vertexShader: 'varying vec2 vXZ; void main(){ vXZ=position.xy*128.; gl_Position=vec4(position.xy,0.,1.); }',
+  fragmentShader: `uniform float uT; varying vec2 vXZ;\n${RAFAGA}\nvoid main(){ gl_FragColor=vec4(rafaga(vXZ),0.,0.,1.); }`,
+})));
 
 /** Una mata de hojas curvas y afiladas, con pocos triángulos. */
 function mata(hojas, radio, alto, ancho, segs, curva, espigas = 0) {
@@ -190,22 +214,24 @@ function sembrar(geos, r0, r1, dens, esc, sectores, anillos) {
     const a0 = s / sectores * 2 * PI, a1 = (s + 1) / sectores * 2 * PI;
     const R0 = Math.sqrt(r0 * r0 + (r1 * r1 - r0 * r0) * q / anillos), R1 = Math.sqrt(r0 * r0 + (r1 * r1 - r0 * r0) * (q + 1) / anillos);
     const n = Math.round((a1 - a0) / 2 * (R1 * R1 - R0 * R0) * dens);
-    const lugar = new Float32Array(n * 4), forma = new Float32Array(n * 4), caja = new THREE.Box3(), v = new THREE.Vector3();
+    const lugar = new Float32Array(n * 4), forma = new Float32Array(n * 4), luz = new Float32Array(n * 3), caja = new THREE.Box3(), v = new THREE.Vector3();
     for (let i = 0; i < n; i++) {
       const r = Math.sqrt(entre(R0 * R0, R1 * R1)), a = entre(a0, a1), x = r * sin(a), y = r * cos(a), z = altura(x, y), N = pendiente(x, y);
       let e = entre(...esc) * (1 + .17 * ondula(x, y));
       if (r0 === 0) e *= r < .5 ? 0 : Math.min(1, Math.max(.5, .55 + .45 * (r - .5) / 2.2));
       lugar.set([x, z, -y, entre(0, 2 * PI)], i * 4);
       forma.set([e, N.x, N.z, azar()], i * 4);
+      luz.set([nube(x, -y), ruido(x * .31 + 4, -y * .31 + 4), suave(.40, .66, fbm(x * .11, -y * .11))], i * 3);
       caja.expandByPoint(v.set(x, z, -y));
     }
     const g = new THREE.InstancedBufferGeometry().copy(geos[(s + q) % geos.length]);
     g.setAttribute('lugar', new THREE.InstancedBufferAttribute(lugar, 4));
     g.setAttribute('forma', new THREE.InstancedBufferAttribute(forma, 4));
+    g.setAttribute('luz', new THREE.InstancedBufferAttribute(luz, 3));
     g.instanceCount = n;
     g.boundingSphere = caja.expandByScalar(1).getBoundingSphere(new THREE.Sphere());
     const m = new THREE.Mesh(g, matPasto);
-    m.userData.n = n;
+    m.userData.n = n; m.renderOrder = r0 + (R1 - r0) / 10;      // de cerca a lejos: lo tapado no se pinta
     escena.add(m); parcelas.push(m);
   }
 }
@@ -222,6 +248,7 @@ void main(){
   vec3 lejos=mix(vec3(.050,.112,.020),vec3(.125,.200,.040),smoothstep(.36,.62,fbm(vP.xz*.03)));
   lejos=mix(lejos,vec3(.040,.095,.016),smoothstep(.35,.75,fbm(vP.xz*1.1))*.5*exp(-d/500.));
   lejos=mix(lejos,vec3(.018,.045,.014),smoothstep(.50,.56,fbm(vP.xz*.0085+5.))*smoothstep(420.,800.,r)*.9);
+  cerca=mix(cerca,vec3(.050,.105,.018),clamp((uAncho-1.)*1.3,0.,.8));
   vec3 col=mix(cerca,lejos,smoothstep(40.,105.,r));
   vec3 N=normalize(vN);
   float nl=max(dot(N,uSol),0.);
@@ -243,7 +270,7 @@ function suelo() {
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setIndex(idx); g.computeVertexNormals();
-  const m = new THREE.Mesh(g, matSuelo); matSuelo.side = THREE.DoubleSide; m.frustumCulled = false;
+  const m = new THREE.Mesh(g, matSuelo); matSuelo.side = THREE.DoubleSide; m.frustumCulled = false; m.renderOrder = 500;
   escena.add(m);
 }
 
@@ -280,7 +307,7 @@ void main(){ float t=floor(sitio.w/100.), h=sitio.w-t*100.; vec3 v=cameraPositio
     fragmentShader: COMUN + `uniform sampler2D uTex; varying vec2 vU; varying vec3 vP;
 void main(){ vec4 t=texture2D(uTex,vU); if(t.a<.45) discard; vec3 c=t.rgb/t.a; gl_FragColor=vec4(revelar(c*c*.42*mix(.45,1.,nube(vP.xz)),distance(cameraPosition,vP)),1.); }`,
   }));
-  m.frustumCulled = false; escena.add(m);
+  m.frustumCulled = false; m.renderOrder = 600; escena.add(m);
 }
 
 /* ---------- cielo ---------- */
@@ -296,7 +323,7 @@ void main(){ vec3 d=normalize(vD); float u=atan(d.x,-d.z)/6.2831853+.5, e=degree
   vec3 c=textureGrad(uCielo,vec2(u,clamp((e+4.)/94.,.002,.998)),vec2(0.),vec2(0.)).rgb;
   c=clamp((c-.025)/.965,0.,1.); gl_FragColor=vec4(c+.45*c*(1.-c)*(c-.42),1.); }`,
   }));
-  m.renderOrder = -1; m.frustumCulled = false; escena.add(m);
+  m.renderOrder = 900; m.frustumCulled = false; escena.add(m);
 }
 
 /* ---------- cámara ---------- */
@@ -317,20 +344,17 @@ function ir(nombre, ya) {
   vuelo = { p0: camara.position.clone(), o0: ctl.target.clone(), v, t: 0 };
 }
 function marcar(id) { document.querySelectorAll('nav button:not(#viento)').forEach(b => b.setAttribute('aria-pressed', b.id === id)); }
-document.querySelectorAll('[data-vista]').forEach(b => b.addEventListener('click', () => {
-  $('final').classList.remove('ver'); reproducir(); marcar(b.id); ir(b.dataset.vista);
-}));
 const video = $('final');
+let vista = 'bajo';
+document.querySelectorAll('[data-vista]').forEach(b => b.addEventListener('click', () => { vista = b.dataset.vista; marcar(b.id); ver3D(); }));
+$('v-final').addEventListener('click', verVideo);
+
+let soplar = true;
 function reproducir() {
   if (video.classList.contains('ver') && soplar) video.play().catch(() => {}); else video.pause();
 }
-$('v-final').addEventListener('click', () => { video.classList.add('ver'); marcar('v-final'); reproducir(); });
+$('viento').addEventListener('click', () => { soplar = !soplar; $('viento').setAttribute('aria-pressed', soplar); reproducir(); });
 
-// Viento: encendido, salvo que el equipo pida menos movimiento; el botón siempre manda.
-let soplar = !quieto;
-function verViento() { $('viento').setAttribute('aria-pressed', soplar); reproducir(); }
-$('viento').addEventListener('click', () => { soplar = !soplar; verViento(); });
-verViento();
 ctl.addEventListener('start', () => { vuelo = null; marcar(null); });
 
 function medida() {
@@ -345,35 +369,55 @@ function medida() {
 }
 addEventListener('resize', medida);
 
-/* ---------- arranque ---------- */
+/* ---------- arranque ----------
+   La página abre con el video ya renderizado, que corre fluido en cualquier equipo.
+   La escena 3D se construye la primera vez que alguien la pide. */
 const espera = $('espera');
-const pausa = () => new Promise(r => setTimeout(r));
-let densidad = 1;
-try {
+const pausa = () => new Promise(r => setTimeout(r, 16));
+let densidad = 1, estado = 'sin construir';
+
+function verVideo() { video.classList.add('ver'); marcar('v-final'); reproducir(); }
+
+async function construir() {
   const tex = new THREE.TextureLoader().loadAsync('cielo.jpg');
-  await pausa();
   suelo(); arboles(); await pausa();
-  const f = movil ? .62 : 1;
-  sembrar([0, 1, 2, 3, 4].map(k => mata(26, .13, [.16, .44], [.0045, .0095], 5, 1.15, k ? 0 : 1)), 0, 10, 62 * f, [.75, 1.25], 12, 2); await pausa();
-  sembrar([0, 1, 2, 3].map(k => mata(26, .2, [.18, .44], [.009, .016], 3, 1.05, k ? 0 : 1)), 9.5, 32, 26 * f, [.75, 1.25], 20, 3); await pausa();
-  sembrar([0, 1, 2].map(() => mata(34, .6, [.20, .48], [.028, .05], 2, .95)), 31, 115, 2.6 * f, [.8, 1.3], 20, 3);
+  const f = movil ? .55 : 1, h = movil ? 18 : 26, a = movil ? 1.35 : 1;       // en celular: menos hojas, algo más anchas
+  sembrar([0, 1, 2, 3, 4].map(k => mata(h, .13, [.16, .44], [.0045 * a, .0095 * a], movil ? 4 : 5, 1.15, k ? 0 : 1)), 0, 10, 56 * f, [.75, 1.25], 12, 2); await pausa();
+  sembrar([0, 1, 2, 3].map(k => mata(h, .2, [.18, .44], [.009 * a, .016 * a], 3, 1.05, k ? 0 : 1)), 9.5, 32, 26 * f, [.75, 1.25], 20, 3); await pausa();
+  sembrar([0, 1, 2].map(() => mata(movil ? 16 : 34, .6, [.20, .48], [.028 * a, .05 * a], 2, .95)), 31, 115, (movil ? 1.5 : 1.7), [.8, 1.3], 20, 3);
   cielo(await tex);
-  uni.uViento.value = soplar ? 1 : 0;
-  medida(); ir('bajo', true);
-  espera.classList.add('listo');
-  requestAnimationFrame(cuadro);
-} catch (e) {
-  console.error(e);
-  espera.textContent = 'No se pudo iniciar el 3D en este navegador. Se muestra el render final.';
-  $('final').classList.add('ver'); marcar('v-final');
-  setTimeout(() => espera.classList.add('listo'), 1800);
+  medida(); ir(vista, true);
 }
 
-let antes = 0, lentos = 0, cuadros = 0;
+async function ver3D() {
+  if (estado === 'lista') { video.classList.remove('ver'); reproducir(); ir(vista); return; }
+  if (estado !== 'sin construir') return;
+  estado = 'construyendo';
+  espera.classList.remove('listo');
+  await pausa(); await pausa();
+  try {
+    await construir();
+    estado = 'lista';
+    video.classList.remove('ver'); reproducir();
+    requestAnimationFrame(cuadro);
+  } catch (e) {
+    console.error(e);
+    estado = 'fallo'; verVideo();
+    espera.textContent = 'Este navegador no pudo abrir el 3D. Puedes ver el video.';
+    await new Promise(r => setTimeout(r, 2200));
+  }
+  espera.classList.add('listo');
+}
+
+// Si el video no estuviera disponible, se entra directo a la escena 3D.
+const sinVideo = () => { marcar('v-bajo'); ver3D(); };
+if (video.error || video.networkState === 3) sinVideo(); else video.addEventListener('error', sinVideo, { once: true });
+
+let antes = 0, suma = 0, cuantos = 0, calma = 20;
 function cuadro(ms) {
   requestAnimationFrame(cuadro);
   const dt = Math.min(.05, (ms - antes) / 1000 || 0), real = ms - antes; antes = ms;
-  if ($('final').classList.contains('ver')) return;
+  if (video.classList.contains('ver')) { calma = 10; return; }
   uni.uViento.value += ((soplar ? 1 : 0) - uni.uViento.value) * Math.min(1, dt * 2.2);      // arranca y amaina poco a poco
   uni.uT.value += dt;
   if (vuelo) {
@@ -385,14 +429,18 @@ function cuadro(ms) {
   ctl.update();
   const piso = altura(camara.position.x, -camara.position.z) + .4;       // nunca bajo tierra
   if (camara.position.y < piso) { camara.position.y = piso; camara.lookAt(ctl.target); }
+  render.setRenderTarget(lienzoRaf); render.render(escRaf, camRaf); render.setRenderTarget(null);
   render.render(escena, camara);
-  // Si el equipo va lento, baja resolución y densidad poco a poco.
-  if (++cuadros > 30 && real < 400) {
-    lentos = real > 30 ? lentos + 1 : Math.max(0, lentos - 1);
-    if (lentos > 25 && densidad > .4) {
-      densidad -= .15; lentos = 0;
-      escalaPx = Math.max(1, escalaPx * .88); render.setPixelRatio(escalaPx); medida();
-      for (const m of parcelas) m.geometry.instanceCount = Math.round(m.userData.n * densidad);
-    }
+  // Si el equipo va lento, baja resolución y densidad; cuanto más lento, más de golpe.
+  if (calma > 0) { calma--; return; }
+  suma += Math.min(real, 1000);
+  if (++cuantos < 12) return;
+  const media = suma / cuantos; suma = cuantos = 0;
+  if (media > 24 && (densidad > .42 || escalaPx > .75)) {
+    const k = Math.max(.55, Math.min(.9, 20 / media));
+    densidad = Math.max(.4, densidad * k); uni.uAncho.value = 1 / Math.sqrt(densidad);
+    escalaPx = Math.max(.7, escalaPx * Math.sqrt(k)); render.setPixelRatio(escalaPx); medida();
+    for (const m of parcelas) m.geometry.instanceCount = Math.round(m.userData.n * densidad);
+    calma = 6;
   }
 }

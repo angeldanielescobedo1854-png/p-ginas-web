@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Valle verde en 3D</title>
-<meta name="claude:search" content="Escena 3D interactiva de un valle de pasto verde con una colina cercana, vista desde muy abajo. Se arrastra para girar, se acerca con la rueda o dos dedos, y se compara con el video final fotorrealista. El viento mueve el pasto en ráfagas y se puede apagar. Paisaje, pradera, terreno, grass field.">
+<meta name="claude:search" content="Video en bucle y escena 3D interactiva de un valle de pasto verde con una colina cercana, visto desde muy abajo. En 3D se arrastra para girar y se acerca con la rueda o dos dedos. El viento mueve el pasto en ráfagas y se puede apagar. Paisaje, pradera, terreno, grass field.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 :root{color-scheme:dark;--tinta:#f7f8f2;--hoja:#17301a}
@@ -14,8 +14,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:#6f8fb8;color:var(--ti
 #lienzo:active{cursor:grabbing}
 #final{object-fit:cover;opacity:0;visibility:hidden;transition:opacity .35s ease,visibility 0s .35s}
 #final.ver{opacity:1;visibility:visible;transition:opacity .35s ease}
-#espera{position:fixed;inset:0;display:grid;place-items:center;background:#6f8fb8;color:#10233d;font-weight:600;transition:opacity .5s,visibility 0s .5s}
-#espera.listo{opacity:0;visibility:hidden}
+#espera{position:fixed;inset:0;display:grid;place-items:center;background:#6f8fb8;color:#10233d;font-weight:600}
+#espera.listo{opacity:0;visibility:hidden;transition:opacity .5s,visibility 0s .5s}
 nav{position:fixed;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;gap:4px;padding:5px;background:rgb(18 38 22/.82);border-radius:16px;width:max-content;max-width:calc(100% - 24px)}
 button{min-height:44px;padding:0 16px;border:0;border-radius:11px;background:none;color:inherit;font:inherit;font-weight:500;cursor:pointer}
 @media(hover:hover){button:hover{background:rgb(255 255 255/.12)}}
@@ -33,13 +33,13 @@ button[aria-pressed=true]{background:#dcefb0;color:var(--hoja)}
 </head>
 <body>
 <canvas id="lienzo" aria-label="Valle de pasto verde en 3D. Arrastra para girar la vista."></canvas>
-<video id="final" src="viento.mp4" poster="render.jpg" loop muted playsinline preload="auto" aria-label="Render final en video: el viento mueve el pasto de un valle verde visto casi a ras del suelo, con una colina cercana a la derecha y cielo azul con nubes"></video>
-<div id="espera" role="status">Sembrando el pasto…</div>
+<video id="final" class="ver" src="viento.mp4" poster="viento.jpg" loop muted autoplay playsinline preload="auto" aria-label="Render final en video: el viento mueve el pasto de un valle verde visto casi a ras del suelo, con una colina cercana a la derecha y cielo azul con nubes"></video>
+<div id="espera" class="listo" role="status">Sembrando el pasto…</div>
 <nav aria-label="Vistas">
-  <button id="v-bajo" data-vista="bajo" aria-pressed="true"><span class="ancho">Ángulo </span>bajo</button>
+  <button id="v-final" aria-pressed="true">Video</button>
+  <button id="v-bajo" data-vista="bajo" aria-pressed="false"><span class="ancho">Ángulo </span>bajo</button>
   <button id="v-colina" data-vista="colina" aria-pressed="false">Colina</button>
   <button id="v-aire" data-vista="aire" aria-pressed="false"><span class="ancho">Desde el </span>aire</button>
-  <button id="v-final" aria-pressed="false">Render<span class="ancho"> final</span></button>
   <button id="viento" aria-pressed="true">Viento</button>
 </nav>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script>

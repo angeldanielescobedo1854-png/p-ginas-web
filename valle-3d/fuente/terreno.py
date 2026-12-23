@@ -51,8 +51,8 @@ def altura(x, y):
 # ---------------------------------------------------------------- viento
 # Ráfagas: ondas que avanzan a unos 3 m/s y completan ciclos enteros en DURACION,
 # de modo que la animación se repite sin corte.
-DURACION = 5.0                       # segundos
-FPS = 24
+DURACION = 4.0                       # segundos
+FPS = 30
 RUMBO = 0.28                         # radianes: sopla hacia la derecha y un poco al fondo
 # (longitud de onda en m, desvío del rumbo, ciclos por bucle, fase, amplitud)
 RAFAGAS = [
