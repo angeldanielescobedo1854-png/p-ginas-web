@@ -12,7 +12,7 @@ from geo import height, hit, ray, proj
 ap = argparse.ArgumentParser()
 ap.add_argument('--frames', default='360'); ap.add_argument('--res', type=int, default=600)
 ap.add_argument('--spp', type=int, default=32); ap.add_argument('--out', default='out/test')
-ap.add_argument('--blur', type=int, default=0); ap.add_argument('--bnc', type=int, default=3); ap.add_argument('--thr', type=float, default=.03); ap.add_argument('--tag', default=''); ap.add_argument('--crop', default='')
+ap.add_argument('--blur', type=int, default=0); ap.add_argument('--bnc', type=int, default=3); ap.add_argument('--thr', type=float, default=.03); ap.add_argument('--tag', default=''); ap.add_argument('--crop', default=''); ap.add_argument('--pre', default='', help='cuadros del preludio, p. ej. --pre=-107:0'); ap.add_argument('--step', type=int, default=1)
 A = ap.parse_args()
 P = lambda *a: os.path.join(ROOT, *a)
 FPS, N = 24, 312
@@ -48,7 +48,15 @@ def speed(t):  # ritmo: arranque suave, crucero, larga desaceleracion
     a = geo.sm(-.35, .22, t); b = 1 - geo.sm(.50, .985, t)
     return a * (b * .94 + .0) + .00
 _t = np.linspace(0, 1, 4001); _u = np.r_[0, np.cumsum((speed(_t[1:]) + speed(_t[:-1])) / 2)]; _u /= _u[-1]
+PRE = 108   # preludio: cuadros 1-PRE..0, la camara mira al cielo y baja hasta enlazar con el cuadro 1
+def cam_pre(frame):
+    """misma posicion, velocidad y giro que la toma principal en el cuadro 1"""
+    p1, y1, q1, l1 = cam(1); p2, y2, q2, l2 = cam(2); x = np.linspace(frame, 1, 200); a = .10 + .90 * geo.sm(1 - PRE, 1, x); s = -np.sum((a[1:] + a[:-1]) / 2) * (x[1] - x[0])
+    ey = np.clip((-34 - frame) / (PRE - 40), 0, 1); ey = ey ** 3 * (ey * (6 * ey - 15) + 10)   # el giro lateral termina antes que la caida
+    e = np.clip((1 - frame) / (PRE - 10), 0, 1); e = e ** 3 * (e * (6 * e - 15) + 10); drift = (1 - PRE - frame) * .02   # caida suave + leve deriva mientras mira arriba
+    return p1 + (p2 - p1) * s, y1 + (y2 - y1) * s + math.radians(-9 - drift) * ey, q1 + (q2 - q1) * s + math.radians(44 + drift) * e, l1 * (1 + .06 * geo.sm(0, 24, 1 - frame))   # focal algo mas larga: el borde no sale de la zona sembrada
 def cam(frame):
+    if frame < 1: return cam_pre(frame)
     t = np.clip((frame - 1) / (N - 1), 0, 1); u = np.interp(t, _t, _u) * chord[-1]
     return posS(u), float(yawS(u)), float(pitS(u)), float(lenS(u))
 cd = bpy.data.cameras.new('cam'); co = bpy.data.objects.new('cam', cd); S.collection.objects.link(co); S.camera = co
@@ -58,7 +66,7 @@ M, TP, TH, _ = geo.tablet_pose()
 TBL = np.array(TP)
 CAMS = []
 for f in range(0, N + 2):
-    p, y, pt, ln = cam(f); CAMS.append((p, y, pt, ln))
+    p, y, pt, ln = cam(max(f, 1)); CAMS.append((p, y, pt, ln))
     fw = np.array([math.sin(y) * math.cos(pt), math.cos(y) * math.cos(pt), math.sin(pt)])
     r = np.array([math.cos(y), -math.sin(y), 0]); up = np.cross(r, fw)
     m = Matrix([[*(r[i], up[i], -fw[i])] for i in range(3)]).to_4x4(); m.translation = Vector(p)
@@ -69,7 +77,15 @@ for f in range(0, N + 2):
     s = geo.sm(130, 247, f); d_t = max((TBL - p) @ fw, .3); d_far = 5.0
     d_far = np.interp(f, [1, 78, 147], [14, 6, 3.2]); cd.dof.focus_distance = d_far * (1 - s) + d_t * s; cd.dof.keyframe_insert('focus_distance', frame=f)
     cd.dof.aperture_fstop = 5.0 * (1 - geo.sm(234, 300, f)) + 13 * geo.sm(234, 300, f); cd.dof.keyframe_insert('aperture_fstop', frame=f)
-CAMP = np.array([c[0] for c in CAMS])
+CAMP = np.array([c[0] for c in CAMS]); PCAM = {f: cam(f) for f in range(1 - PRE, 1)}
+FR = []
+if A.pre: a_, b_ = map(int, A.pre.split(':')); FR = list(range(a_, b_ + 1, A.step))
+PREMODE = bool(FR) and min(FR) < 1
+if PREMODE:
+    for f in range(1 - PRE, 1):
+        p, y, pt, ln = cam(f); fw = np.array([math.sin(y) * math.cos(pt), math.cos(y) * math.cos(pt), math.sin(pt)]); r = np.array([math.cos(y), -math.sin(y), 0]); up = np.cross(r, fw)
+        m = Matrix([[*(r[i], up[i], -fw[i])] for i in range(3)]).to_4x4(); m.translation = Vector(p); co.matrix_world = m
+        co.keyframe_insert('location', frame=f); co.keyframe_insert('rotation_quaternion', frame=f); cd.lens = ln; cd.keyframe_insert('lens', frame=f)
 
 # ------------------------------------------------------------------ utilidades de nodos
 def mat(name):
@@ -309,15 +325,15 @@ def visible(p, marg=.12, need=None):
         c, y, pt, ln = CAMS[f]; d = p - c; fx = d[:, 0] * math.sin(y) + d[:, 1] * math.cos(y); r = d[:, 0] * math.cos(y) - d[:, 1] * math.sin(y)
         t = 18 / ln + marg; v |= (np.abs(r) < fx * t + .25) & (fx > -.1)
     return v
-FR, COUNT = [], []
-for t in A.frames.split(','):
+COUNT = []
+for t in [] if PREMODE else A.frames.split(','):
     if '-' in t: a_, b_ = t.split('-'); b_, st = (b_.split(':') + ['1'])[:2]; FR += range(int(a_), int(b_) + 1, int(st))
     else: FR.append(int(t))
 def seg_visible(p):
     """solo lo que ven los cuadros de este tramo (margen amplio para sombras)"""
     v = np.zeros(len(p), bool); fs = sorted(set(FR[::3] + [FR[-1]]))
     for f in fs:
-        c, y, pt, ln = CAMS[f]; d = p - c; fx = d[:, 0] * math.sin(y) + d[:, 1] * math.cos(y); r = d[:, 0] * math.cos(y) - d[:, 1] * math.sin(y); dist = np.hypot(fx, r)
+        c, y, pt, ln = CAMS[f] if f >= 1 else PCAM[f]; d = p - c; fx = d[:, 0] * math.sin(y) + d[:, 1] * math.cos(y); r = d[:, 0] * math.cos(y) - d[:, 1] * math.sin(y); dist = np.hypot(fx, r)
         v |= (np.abs(r) < fx * (18 / ln + .10) + .9) & (fx > -.5)
     return v
 def dcam(p):
@@ -472,6 +488,14 @@ gn_scatter('arboles', P1 - [0, 0, .1], np.c_[np.zeros((n2, 2)), RNG.uniform(0, 6
 i_p = [i for i, b_ in enumerate(BN) if b_.startswith('peri')]; P1, D1 = rnd_field(1.3, 12, clump=(2.2, .16), seed=47); q = D1 > .7; P1 = P1[q]; n = len(P1)
 gn_scatter('vinca', P1, euler_from(normals(P1[:, 0], P1[:, 1]), .4, RNG.uniform(0, 6.283, n)), np.repeat(RNG.uniform(.5, .9, n)[:, None], 3, 1), RNG.choice(i_p, n), np.ones((n, 3)), cB, .5)
 log('plantas', n)
+if PREMODE:   # hierba en el borde que solo ve el preludio (azar propio: no altera la siembra de la toma)
+    rs = np.random.RandomState(77); q = rs.rand(int(16 * 16 * 3300), 2) * 16 + [-27, -13]; q = np.c_[q, height(q[:, 0], q[:, 1])]; d = np.minimum(dcam(q), np.min([np.linalg.norm(q - PCAM[f][0], axis=1) for f in range(-50, 1, 5)], 0))
+    v = np.zeros(len(q), bool)
+    for f in range(-60, 1, 4):
+        c, y, pt, ln = PCAM[f]; e = q - c; fx = e[:, 0] * math.sin(y) + e[:, 1] * math.cos(y); v |= (np.abs(e[:, 0] * math.cos(y) - e[:, 1] * math.sin(y)) < fx * (18 / ln + .15) + .4) & (fx > -.1)
+    k = v & ~visible(q) & (rs.rand(len(q)) * 3300 * 2.75 < 3300 * np.maximum(d / 2.1, 1.) ** -1.75); q, d = q[k], d[k]; mu = np.maximum(d / 2.1, 1.); n = len(q)
+    h_ = rs.uniform(.78, 1.25, n) * (1 + .22 * _n(q[:, 0], q[:, 1], .7, 31) + .25 * _n(q[:, 0], q[:, 1], 3.1, 32))
+    gn_scatter('hierba_borde', q, euler_from(normals(q[:, 0], q[:, 1]), .45, rs.uniform(0, 6.283, n)), np.stack([mu, mu, h_ * mu ** .55], 1), rs.randint(0, 6, n), macro_tint(q[:, 0], q[:, 1]), cM, 1.0); log('hierba borde', n)
 
 # ------------------------------------------------------------------ tableta
 BLACK = principled('negro mate', (.0118, .0124, .0158), .50, spec=.22); EDGE = principled('canto', (.60, .62, .66), .36, .75); BACK = principled('trasera', (.012, .012, .014), .5)
@@ -550,6 +574,10 @@ out = nt.nodes.new('ShaderNodeOutputWorld'); env = nt.nodes.new('ShaderNodeTexEn
 tc = nt.nodes.new('ShaderNodeTexCoord'); mp = nt.nodes.new('ShaderNodeMapping'); L(tc.outputs['Generated'], mp.inputs['Vector']); L(mp.outputs[0], env.inputs['Vector'])
 # equirect de Blender: centro = -Y... giramos para que el centro de la imagen sea +Y; deriva lentisima de nubes que termina en 0
 for f, a in ((1, .9), (N, 0.)): mp.inputs['Rotation'].default_value = (0, 0, math.radians(-90 + 0) + math.radians(a)); mp.inputs['Rotation'].keyframe_insert('default_value', frame=f)
+if PREMODE:   # deriva de nubes que enlaza con el cuadro 1; cielo ampliado solo para rayos de camara
+    for f in range(1 - PRE, 1): mp.inputs['Rotation'].default_value = (0, 0, math.radians(-90 + .9 + 1.1 * ((1 - f) / PRE) ** 2)); mp.inputs['Rotation'].keyframe_insert('default_value', frame=f)
+    env0 = env; env2 = nt.nodes.new('ShaderNodeTexEnvironment'); env2.image = bpy.data.images.load(P('work/sky2.png')); env2.interpolation = 'Cubic'; L(mp.outputs[0], env2.inputs['Vector'])
+    l2 = nt.nodes.new('ShaderNodeLightPath'); env = nt.nodes.new('ShaderNodeMixRGB'); L(l2.outputs['Is Camera Ray'], env.inputs[0]); L(env0.outputs[0], env.inputs[1]); L(env2.outputs[0], env.inputs[2])
 bg = nt.nodes.new('ShaderNodeBackground'); lp = nt.nodes.new('ShaderNodeLightPath'); L(env.outputs[0], bg.inputs[0])
 mx = nn(nt, 'ShaderNodeMath', operation='MULTIPLY_ADD'); L(lp.outputs['Is Camera Ray'], mx.inputs[0]); mx.inputs[1].default_value = 1.0 - .95; mx.inputs[2].default_value = .95; L(mx.outputs[0], bg.inputs[1]); L(bg.outputs[0], out.inputs[0])
 w.cycles.sampling_method = 'MANUAL'; w.cycles.sample_map_resolution = 1024
@@ -571,6 +599,6 @@ print('altas', proj(Pt).round(), Pt.round(2), 'suelo tableta')
 fr = FR
 log('escena lista', len(fr), 'cuadros', 'instancias', sum(COUNT))
 for f in fr:
-    fn = P(A.out, '%s%04d.png' % (A.tag, f))
+    fn = P(A.out, '%s%04d.png' % (A.tag, f + PRE if PREMODE else f))
     if os.path.exists(fn) and A.out.startswith('frames'): continue
     t = time.time(); S.frame_set(f); R.filepath = fn + '.tmp.png'; bpy.ops.render.render(write_still=True); os.replace(fn + '.tmp.png', fn); log('cuadro', f, '%.1fs' % (time.time() - t))

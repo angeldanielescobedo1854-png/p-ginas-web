@@ -36,6 +36,9 @@ put(2880,3560,1180,1640,-19.2,17.6,(3180,1200),1.12)
 put(2880,3560,1180,1640,-20.5,11.0,(3180,1200),.8,True)
 put(2880,3560,1180,1640,18.8,13.6,(3180,1200),1.0,True)
 put(1360,2300,1240,1560,13.5,5.4,(1470,1400),.8)
+# version ampliada: por encima de 31 grados conserva las nubes reales hasta el cenit (arranque mirando al cielo)
+hi=np.roll(src,roll,1); a2=alpha(hi)[...,None]; c2=ccol(hi); a2=a2*(1-np.clip((np.abs(azs-150)*-1+45)/15,0,1))[None,:,None]
+full=base[:,None]*(1-a2)+c2*a2; k=np.clip((el-30.5)/4,0,1)[:,None,None]; k=k*k*(3-2*k); out2=out*(1-k)+full*k
 g=np.clip((3-el)/5,0,1)[:,None,None]*.5*(el>-1)[:,None,None]
 out=np.clip(out+np.random.RandomState(0).normal(0,.6,out.shape[:2])[...,None],0,255)
 out[H//2+60:]=np.array([70,105,40])   # rebote verde bajo el horizonte
@@ -43,6 +46,8 @@ out[H//2+60:]=np.array([70,105,40])   # rebote verde bajo el horizonte
 lin=lambda c:np.where(c<=.04045,c/12.92,((c+.055)/1.055)**2.4); inv=lambda c:np.where(c<=.0031308,c*12.92,1.055*np.clip(c,0,None)**(1/2.4)-.055)
 q=lin(out/255); mn=q.min(-1,keepdims=True); add=np.where(mn<.04,np.sqrt(np.maximum(mn,0)/6.25)-mn,.04); q=np.clip(inv(q+add),0,1)*255
 cv2.imwrite('work/sky.png',np.round(q[...,::-1]).astype(np.uint8))
+h_=H//2-int(29/180*H); m2=out2[:h_]+np.random.RandomState(0).normal(0,.6,out2.shape[:2])[:h_,:,None]; m2=lin(np.clip(m2,0,255)/255); mn=m2.min(-1,keepdims=True); m2=np.clip(inv(m2+np.where(mn<.04,np.sqrt(np.maximum(mn,0)/6.25)-mn,.04)),0,1)*255
+q2=q.copy(); q2[:h_]=m2; cv2.imwrite('work/sky2.png',np.round(q2[...,::-1]).astype(np.uint8))
 # vista previa del encuadre final
 import geo
 v,u=np.mgrid[0:617,0:600]; d=(u[...,None]-300)/geo.F*geo.R-(v[...,None]-308.5)/geo.F*geo.UP+geo.FW
