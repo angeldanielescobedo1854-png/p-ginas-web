@@ -25,7 +25,7 @@ def frame(f):
     n=cv2.resize(r.normal(0,1,(H//2,W//2)).astype(np.float32),(W,H),interpolation=cv2.INTER_LINEAR); l=y.mean(-1); y+=(n*.016*(np.clip(l,0,1)*(1.15-np.clip(l,0,1))*2.6+.03*(g>0)))[...,None]
     return (np.clip(y,0,1)*255+r.random((H,W,1))).clip(0,255).astype(np.uint8).tobytes()
 if __name__=='__main__':
-    enc=subprocess.Popen(['ffmpeg','-y','-loglevel','error','-f','rawvideo','-pix_fmt','bgr24','-s',f'{W}x{H}','-r','24','-i','-','-i',AU,'-af','volume=-2.5dB','-vf','scale=out_color_matrix=bt709:out_range=tv,format=yuv420p','-c:v','libx264','-preset','medium','-crf',CRF,'-maxrate','45M','-bufsize','60M','-profile:v','high','-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709','-c:a','aac','-b:a','320k','-movflags','+faststart','-t','30',OUT],stdin=subprocess.PIPE)
+    enc=subprocess.Popen(['ffmpeg','-y','-loglevel','error','-f','rawvideo','-pix_fmt','bgr24','-s',f'{W}x{H}','-r','24','-i','-','-i',AU,'-af','volume=-4.6dB,alimiter=limit=0.80:level=false','-vf','scale=out_color_matrix=bt709:out_range=tv,format=yuv420p','-c:v','libx264','-preset','medium','-crf',CRF,'-maxrate','45M','-bufsize','60M','-profile:v','high','-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709','-c:a','aac','-b:a','320k','-movflags','+faststart','-t','30',OUT],stdin=subprocess.PIPE)
     with mp.Pool(int(os.environ.get('JOBS',4))) as P:
         for b in P.imap(frame,range(720),chunksize=2): enc.stdin.write(b)
     enc.stdin.close(); sys.exit(enc.wait())
