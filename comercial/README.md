@@ -29,3 +29,12 @@ Con GPU se puede renderizar en 4K nativo: `--res 3840x2160 --spp 128` y `c.devic
 Sustituye `mark_polys()`, `WORDMARK`, `SLOGAN` y `COL` en `brand.py`. Empaques, textos y cierre se actualizan solos.
 
 Tipografías: Unbounded y Dela Gothic One (SIL Open Font License). Recursos de Poly Haven: CC0.
+
+## Version conceptual para portafolio (no oficial)
+
+`MARCA=mcd python render.py ...` genera la variante conceptual con arcos, empaques y cierre de McDonald's.
+Es una pieza no encargada (*spec ad*): exportala siempre con el aviso visible:
+
+    python post.py FRAMES audio.wav salida.mp4 --nota "Proyecto conceptual no oficial, sin relación con McDonald's"
+
+McDonald's, los arcos dorados y "I'm lovin' it" son marcas de McDonald's Corporation. Sin `MARCA`, se usa la marca original ÑOMBO.

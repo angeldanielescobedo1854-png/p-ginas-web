@@ -8,6 +8,8 @@ import foodlib as F
 D = os.path.dirname(os.path.abspath(__file__))
 WORDMARK = 'ÑOMBO'; SLOGAN = 'ONE MORE BITE.'
 COL = dict(chile=(.72, .022, .018), mango=(1., .46, .012), cream=(.95, .84, .66), plum=(.055, .008, .028), white=(.95, .93, .9))
+MCD = os.environ.get('MARCA', 'nombo') == 'mcd'   # MARCA=mcd: pieza conceptual NO oficial para portafolio (post.py --nota agrega el aviso)
+if MCD: WORDMARK = "McDonald's"; SLOGAN = "I'm lovin' it."; COL['mango'] = (1., .56, .020)
 FONT = {'wide': D+'/fonts/Unbounded-Black.ttf', 'fat': D+'/fonts/DelaGothicOne-Regular.ttf'}
 _f = {}
 
@@ -18,7 +20,15 @@ def ring(ro=1., ri=.66, bite=True):
     g = Point(0, 0).buffer(ro, 96).difference(Point(0, 0).buffer(ri, 96))
     if bite: g = g.difference(unary_union([Point(.98*math.cos(a), .98*math.sin(a)).buffer(r, 40) for a, r in ((.52, .17), (.80, .20), (1.10, .17))]))
     return g
-def mark_polys(): return ring(), tilde(.84, .17, .095)
+def arches():
+    """Dos arcos altos que comparten la pata central, centrados en el origen (ancho 2, alto 1.74)."""
+    t = np.linspace(0, np.pi, 160); P = []
+    for c in (-1, 1):
+        e = lambda w, h, k: np.c_[c*.47+w*np.sign(np.cos(t))*abs(np.cos(t))**k, h*np.sin(t)**.92]
+        o = Polygon(e(.53, 1.74, .86)); i = Polygon(np.r_[e(.305, 1.60, .92), [[c*.47-.305, -.1], [c*.47+.305, -.1]]]); P.append((o, i))
+    g = unary_union([P[0][0], P[1][0]]).difference(unary_union([P[0][1], P[1][1]])); from shapely.affinity import translate
+    return translate(g, 0, -.87)
+def mark_polys(): return (arches(), Polygon()) if MCD else (ring(), tilde(.84, .17, .095))
 
 def poly_obj(name, g, mat, extrude=.1, bevel=.025, res=4):
     cu = bpy.data.curves.new(name, 'CURVE'); cu.dimensions = '2D'; cu.fill_mode = 'BOTH'; cu.extrude = extrude; cu.bevel_depth = bevel; cu.bevel_resolution = res
@@ -31,7 +41,7 @@ def poly_obj(name, g, mat, extrude=.1, bevel=.025, res=4):
 
 def mark(mat, mat2=None, parent=None, extrude=.12, scale=1.):
     """Simbolo en el plano XZ mirando a -Y. Devuelve (raiz, aro, virgulilla)."""
-    r = F.empty('mark', parent); a, b = mark_polys(); o = poly_obj('ring', a, mat, extrude); t = poly_obj('tilde', b, mat2 or mat, extrude)
+    r = F.empty('mark', parent); a, b = mark_polys(); o = poly_obj('ring', a, mat, extrude); t = F.empty('tilde') if b.is_empty else poly_obj('tilde', b, mat2 or mat, extrude)
     for q in (o, t): q.parent = r; q.rotation_euler = (math.pi/2, 0, 0)
     r.scale = (scale,)*3; return r, o, t
 
@@ -59,7 +69,9 @@ def letters(txt, mat, font='wide', size=1., extrude=.12, bevel=.02, track=0., pa
 def paint(poly, x, y, soft=.014):
     """Mascara antialias (distancia con signo al contorno) para imprimir formas en vertices."""
     import shapely
-    x = np.asarray(x); y = np.asarray(y); r = np.zeros(len(x)); i = np.where((abs(x) < 1.1) & (abs(y) < 1.1))[0]; P = shapely.points(x[i], y[i])
+    x = np.asarray(x); y = np.asarray(y); r = np.zeros(len(x))
+    if poly.is_empty: return r
+    i = np.where((abs(x) < 1.1) & (abs(y) < 1.1))[0]; P = shapely.points(x[i], y[i])
     d = shapely.distance(P, poly.boundary)*np.where(shapely.contains_xy(poly, x[i], y[i]), 1, -1); r[i] = F.ss(-soft, soft, d); return r
 
 def _pack(name, rough=.38, coat=.35):
@@ -69,14 +81,14 @@ def fries_box(parent=None):
     """Caja propia: labio frontal con curva de virgulilla, respaldo redondeado y franjas."""
     nu, nv = 900, 320; u = np.linspace(0, 2*np.pi, nu, endpoint=False); s = np.linspace(0, 1, nv); e = .62
     lx = np.sign(np.cos(u))*abs(np.cos(u))**e; ly = np.sign(np.sin(u))*abs(np.sin(u))**1.0; front = F.ss(.15, -.15, ly); w = np.clip(lx, -1, 1)
-    top = front*(1.12+.13*np.sin(w*np.pi)*-1-.02)+(1-front)*(1.75-.42*abs(w)**2.6)
+    top = front*(.98+.28*w**2 if MCD else 1.12+.13*np.sin(w*np.pi)*-1-.02)+(1-front)*(1.75-.42*abs(w)**2.6)
     side = F.ss(.80, 1., abs(w)); top = top*(1-side)+1.28*side
     z = np.outer(top, s); k = .70+.30*z/1.6; x = lx[:, None]*.80*k; y = ly[:, None]*.34*(k*1.05-.05)*(1+.0*z)
     v = np.stack([x, y, z], -1).reshape(-1, 3); f = F.grid_faces(nu, nv); n = F.normals(v, f)
     if (n[:, :2]*v[:, :2]).sum() < 0: f = f[:, ::-1]
     c = np.tile(COL['chile'], (len(v), 1)); X = (lx[:, None]*.80*(.70+.30*z/1.6)).ravel(); Z = z.ravel(); fr = np.repeat(ly < 0, nv)
     a, b = mark_polys(); m = np.maximum(paint(a, X/.36, (Z-.56)/.36), paint(b, X/.36, (Z-.56)/.36))*fr; c = F.mix(c, COL['mango'], m)
-    rim = F.ss(.962, .966, np.tile(s, nu)); c = F.mix(c, COL['mango'], rim); base = (Z < .10).astype(float); c = F.mix(c, COL['mango'], base)
+    if not MCD: rim = F.ss(.962, .966, np.tile(s, nu)); c = F.mix(c, COL['mango'], rim); base = (Z < .10).astype(float); c = F.mix(c, COL['mango'], base)
     o = F.mesh_obj('fries_box', v, f, c, _pack('pack_fries')); o.data.materials.append(F.plain('pack_in', COL['cream'], .6)); md = o.modifiers.new('s', 'SOLIDIFY'); md.thickness = .022; md.offset = -1; md.material_offset = 1
     o.parent = parent; return o
 
@@ -127,11 +139,11 @@ def bag(parent=None):
     v = np.stack([np.outer(x, 1+0*s), y[:, None]*pin, zz], -1).reshape(-1, 3); f = F.grid_faces(nu, nv); n = F.normals(v, f)
     if (n[:, :2]*v[:, :2]).sum() < 0: f = f[:, ::-1]; n = -n
     cr = abs(F.fbm(v, 1.7, 3))*.07+abs(F.fbm(v, 4.5, 2, 3))*.022; X, Z = v[:, 0].copy(), v[:, 2].copy(); fr = v[:, 1] < -Dp*.6; v = v-n*(cr*F.ss(0, .5, Z))[:, None]
-    a, b = mark_polys(); m = np.maximum(paint(a, X/.52, (Z-1.12)/.52), paint(b, X/.52, (Z-1.12)/.52))*fr; c = np.tile(COL['cream'], (len(v), 1)); c = F.mix(c, COL['chile'], m); c = F.mix(c, COL['mango'], (Z < .28).astype(float))
+    a, b = mark_polys(); m = np.maximum(paint(a, X/.52, (Z-1.12)/.52), paint(b, X/.52, (Z-1.12)/.52))*fr; c = np.tile(COL['cream'], (len(v), 1)); c = F.mix(c, COL['mango' if MCD else 'chile'], m); c = F.mix(c, COL['chile' if MCD else 'mango'], (Z < .28).astype(float))
     o = F.mesh_obj('bag', v, f, c, F.food('bag_m', .7, 0, bump=.02, bfreq=30)); md = o.modifiers.new('s', 'SOLIDIFY'); md.thickness = .012; o.parent = parent; return o
 
 def carton(parent=None):
     """Caja de hamburguesa redondeada (superelipse) con tapa y simbolo."""
     v, f, n = F.revolve([(0, 1.02), (.7, 1.02), (.93, .96), (1.10, .62), (1.13, .54), (1.13, .50), (1.10, .46), (.92, .06), (.8, 0), (0, 0)], 480, 380); th = np.arctan2(v[:, 1], v[:, 0]); k = 1/(abs(np.cos(th))**7+abs(np.sin(th))**7)**(1/7); X, Y = v[:, 0]*k, v[:, 1]*k; p = np.c_[X, Y, v[:, 2]]
-    c = np.tile(COL['chile'], (len(p), 1)); c = F.mix(c, COL['mango'], (v[:, 2] < .50).astype(float)); a, b = mark_polys(); m = np.maximum(paint(a, X/.56, Y/.56), paint(b, X/.56, Y/.56))*(v[:, 2] > .8); c = F.mix(c, COL['cream'], m)
+    c = np.tile(COL['chile'], (len(p), 1)); c = F.mix(c, COL['chile' if MCD else 'mango'], (v[:, 2] < .50).astype(float)); a, b = mark_polys(); m = np.maximum(paint(a, X/.56, Y/.56), paint(b, X/.56, Y/.56))*(v[:, 2] > .8); c = F.mix(c, COL['mango' if MCD else 'cream'], m)
     o = F.mesh_obj('carton', p, f, c, _pack('pack_carton', .42, .25)); o.parent = parent; return o
