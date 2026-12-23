@@ -78,28 +78,34 @@ def system(I, L, S, U, C, dx, dt, n0, drift):
         if ex > 0: div -= drift * min(ex / n0, 1.5) * dx / dt
         D[q] = max(d, 1); B[q] = -div
     return N, D, B
+@njit(fastmath=True, cache=True)
+def row(N, D, x, i):
+    v = D[i] * x[i]
+    for m in range(6):
+        if N[i, m] >= 0: v -= x[N[i, m]]
+    return v
 @njit(parallel=True, fastmath=True, cache=True)
+def matvec(N, D, x, q):
+    s = 0.
+    for i in prange(len(x)):
+        q[i] = row(N, D, x, i); s += q[i] * x[i]
+    return s
+@njit(parallel=True, fastmath=True, cache=True)
+def update(P, d, r, q, D, al):
+    rn = 0.
+    for i in prange(len(P)):
+        P[i] += al * d[i]; r[i] -= al * q[i]; rn += r[i] * r[i] / D[i]
+    return rn
+@njit(parallel=True, fastmath=True, cache=True)
+def direction(d, r, D, be):
+    for i in prange(len(d)): d[i] = r[i] / D[i] + be * d[i]
 def pcg(N, D, B, P, it, tol):
-    n = len(B); r = np.empty(n, f4); d = np.empty(n, f4); q = np.empty(n, f4); rz = 0.; b2 = 0.
-    for i in prange(n):
-        s = D[i] * P[i]
-        for m in range(6):
-            if N[i, m] >= 0: s -= P[N[i, m]]
-        r[i] = B[i] - s; d[i] = r[i] / D[i]; rz += r[i] * d[i]; b2 += B[i] * B[i]
-    c = 0
+    if not len(B): return 0
+    q = np.empty(len(B), f4); r = B.copy(); d = r / D; rz = float((r * d).sum()); r0 = rz + 1e-30
     for c in range(it):
-        dq = 0.
-        for i in prange(n):
-            s = D[i] * d[i]
-            for m in range(6):
-                if N[i, m] >= 0: s -= d[N[i, m]]
-            q[i] = s; dq += s * d[i]
-        al = rz / (dq + 1e-30); r2 = 0.; rn = 0.
-        for i in prange(n):
-            P[i] += al * d[i]; r[i] -= al * q[i]; r2 += r[i] * r[i]; rn += r[i] * r[i] / D[i]
-        if r2 < tol * tol * b2: break
-        be = rn / (rz + 1e-30); rz = rn
-        for i in prange(n): d[i] = r[i] / D[i] + be * d[i]
+        dq = matvec(N, D, d, q); rn = update(P, d, r, q, D, f4(rz / (dq + 1e-30)))
+        if rn < tol * tol * r0: break
+        direction(d, r, D, f4(rn / (rz + 1e-30))); rz = rn
     return c
 @njit(parallel=True, fastmath=True, cache=True)
 def project(U, M, I, P, S):
@@ -206,7 +212,7 @@ class Sim:
         while t < dtf - 1e-7:
             vm = max(np.sqrt((s.V**2).sum(1)).max() if len(s.V) else 0, max([np.linalg.norm(q[4]) for q in s.inflow if q[2] <= f < q[3]] or [0]), 1e-3); dt = min(dtf - t, 2.6 * s.dx / vm); dt = max(dt, dtf / 14); dt = min(dt, dtf - t); s.step(f, dt, None); t += dt; n += 1
         return n
-    def mesh(s, fine=2, R=2.9, r=1.25, sig=.9):
+    def mesh(s, fine=2, R=2.9, r=1.25, sig=1.15):
         if len(s.X) < 50: return np.zeros((0, 3), f4), np.zeros((0, 3), np.int32), np.zeros((0, 3), f4)
         lo = np.maximum(s.X.min(0) * s.idx * fine - 6, 0).astype(int); hi = np.minimum((s.X.max(0) * s.idx * fine + 7).astype(int), np.array(s.dims) * fine); d = tuple(int(q) for q in hi - lo); X = s.X - (lo / fine * s.dx).astype(f4)
         phi = surface(X, d, f4(s.idx * fine), f4(R)) - r; phi = np.minimum(phi, 1.6); phi = gaussian_filter(phi, sig) + .12; phi[[0, -1]] = 1; phi[:, [0, -1]] = 1; phi[:, :, [0, -1]] = 1
@@ -220,7 +226,7 @@ def ball(c, r, s=1.): return lambda x, y, z: np.sqrt((x - c[0])**2 + (y - c[1])*
 def burst(res):
     s = Sim((-1.0, -1.15, 1.10), (1.0, .85, 3.3), res, -5.0, closed=False); 
     s.solid(lambda x, y, z: np.maximum(np.maximum(z - 1.165, 1.13 - z), np.maximum(np.hypot(x, y) - .27, .055 - np.hypot(x / 1.15, y + .118))))
-    s.inflow = [((dx, -.118 + dy, 1.185), r, a, b, v, .22) for dx, dy, v, r, a, b in ((0, 0, (.10, -.35, 6.2), .052, 1, 20), (.030, .010, (1.7, .3, 4.8), .032, 2, 15), (-.034, -.004, (-1.9, -.4, 5.2), .032, 1, 17), (.004, -.026, (.4, -2.0, 4.3), .030, 3, 21), (-.012, .022, (-.6, 1.5, 5.4), .028, 6, 24))]; return s, 60, 1 / 24 * .62
+    s.inflow = [((dx, -.118 + dy, 1.185), r, a, b, v, .07) for dx, dy, v, r, a, b in ((0, 0, (.10, -.30, 5.0), .056, 1, 44), (.030, .010, (1.3, .2, 4.0), .034, 2, 34), (-.034, -.004, (-1.45, -.3, 4.3), .034, 1, 38), (.004, -.026, (.3, -1.5, 3.7), .032, 5, 42), (-.012, .022, (-.5, 1.2, 4.5), .030, 9, 48))]; return s, 62, 1 / 24 * .55
 def pour(res):
     H, R0, R1, T = TUM.values(); s = Sim((-.46, -.46, .08), (.46, .46, 1.98), res, -34., closed=False); zz = [.12, .125, .16, H * .5, H, 3]; rr = [.30, .30, R0 - T, (R0 + R1) / 2 - T, R1 - T, R1 - T]
     def cup(x, y, z): r = np.hypot(x, y); wall = np.where(z < H, np.interp(z, zz, rr) - r, np.hypot(np.maximum(R1 - T - r, 0) * 1., z - H) + 0 * r); wall = np.where((z >= H) & (r > R1 - T), z - H, wall); return np.minimum(wall, np.maximum(z - .122, 0 * z - 9))
