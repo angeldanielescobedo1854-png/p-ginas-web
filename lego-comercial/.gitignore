@@ -1,0 +1,4 @@
+assets/*.hdr
+__pycache__/
+*.wav
+frames/
