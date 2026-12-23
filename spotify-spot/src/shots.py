@@ -11,20 +11,38 @@ def shot(a,b,spp=8):
     def d(fn): SHOTS[fn.__name__]=(a,b,spp,fn); return fn
     return d
 # ---------- 1 · INTRO
+BRAND=lin('1ED760'); INK=lin('191414')
+def soft(o): o.visible_glossy=False; return o
+def logo(R,glow=0.):
+    """logotipo aportado por el usuario: disco calado + tres arcos encajados"""
+    Z=np.load(W+'assets/logo.npz'); mg=mat('lg',BRAND,.24,.0,coat=.8,emit=glow); mk=mat('lk',INK,.34,coat=.35)
+    def solid(name,loops,d,bev,m):
+        cu=bpy.data.curves.new(name,'CURVE'); cu.dimensions='2D'; cu.fill_mode='BOTH'; cu.extrude=d/2-bev; cu.bevel_depth=bev; cu.bevel_resolution=4
+        for q in loops:
+            sp=cu.splines.new('POLY'); sp.points.add(len(q)-1); sp.use_cyclic_u=True
+            for a,c in zip(sp.points,q): a.co=(c[0],c[1],0,1)
+        o=curvemesh(cu,name,m); o.rotation_euler=(pi/2,0,0); return o
+    b=.012*R; t=np.linspace(0,2*pi,241)[:-1]; ci=np.stack([np.cos(t),np.sin(t)],1)*(R-b)
+    disc=solid('disc',[ci]+[Z[f'hole{i}']*R for i in range(3)],.30*R,b,mg); arcs=[solid(f'arc{i}',[Z[f'inlay{i}']*R],.22*R,b,mk) for i in range(3)]
+    return disc,arcs,mg
+R1=1.25; SZ=R1*0.3725813091807328
 def intro(a,b):
-    reset(a,b,(.0,.0,.0),transparent=True); mb=mat('emb',(.012,.30,.055),.16,.55,coat=1,emit=.0)
-    emblem(mb); d=dot(.27,1); d.location=(1.6,0,0); keys(d,'location',[(1.6,0,0)]*len(FR()))
-    keys(d.data.materials[0].node_tree,'nodes["Principled BSDF"].inputs["Emission Strength"].default_value',np.array([.3+9*ss(10,34,f)+10*beat(f) for f in FR()]))
-@shot(0,28,12)
+    reset(a,b,(.0,.0,.0),transparent=True); d,arcs,m=logo(R1,.05)
+    for i,o in enumerate(arcs): anim(o,loc=(lambda f:(0,.0+26*ei(79,92,f,2.2),0)) if i==0 else (lambda f:(0,0,0)),scale=(lambda f:1 if f<91 else .0001) if i==0 else None)
+    p=dot(.13,9); an=lambda f:2.6-.105*(f-20)      # punto de luz en órbita, independiente del logotipo; guía el paso por el arco
+    def P(f):
+        o=Vector((2.15*math.cos(an(f)),.55,2.0*math.sin(an(f)))); k=ss(76,87,f); q=Vector((0,-1.1+16*ei(85,96,f,2),SZ)); return o.lerp(q,k)
+    anim(p,loc=P,scale=lambda f:.01+.99*ss(16,30,f))
+@shot(0,28,10)
 def s1a(a,b):
     intro(a,b); area((-5,3,3),(0,0,0),1.2,900,(.05,1,.25),6,e=lambda f:ss(3,16,f)); area((5,2.5,-2),(0,0,0),1,500,(.1,1,.4),6,e=lambda f:ss(10,26,f))
-    o=area((0,-4,3),(0,0,0),.5,160,WH,5); anim(o,loc=lambda f:(-7+f*.5,-3,2.5))
-    camera(lambda f:(-2.6+f*.085,-2.3,-.5+f*.02),lambda f:(-1.3+f*.075,0,.25),lambda f:58,lambda f:.35-f*.01,focus=lambda f:(-1.2+f*.08,-.26,.2),fstop=.9)
+    o=area((0,-4,3),(0,0,0),.5,210,WH,5); anim(o,loc=lambda f:(-7+f*.5,-3,2.5))
+    camera(lambda f:(-1.9+f*.075,-2.1,-.35+f*.022),lambda f:(-.95+f*.055,0,.20+f*.006),lambda f:52,lambda f:.38-f*.012,focus=lambda f:(-.8+f*.055,-.2,.2),fstop=1.3)
 @shot(28,96,10)
 def s1b(a,b):
-    intro(a,b); area((-6,3,4),(0,0,0),2,1500,(.05,1,.25),6); area((6,3,-1),(0,0,0),2,1100,(.1,1,.4),6); area((-2,-7,6),(0,0,0),3,900,WH,1,e=lambda f:.55+.7*beat(f)); area((4,-7,-4),(0,0,0),3,420,(.5,1,.6)); area((0,2.2,0),(0,-5,0),5,500,(.05,1,.3),3,e=lambda f:ei(82,95,f,2))
-    def z(f): return -13.5+2.2*ss(28,82,f)+13.6*ei(80,96,f,2.6)
-    camera(lambda f:(.4*ei(76,92,f,2)-1.1*(1-eo(28,60,f)),z(f),.35*(1-ss(28,82,f))),lambda f:(.4*ei(76,92,f,2),z(f)+6,0),lambda f:46-20*ei(80,96,f,2),lambda f:-.1*(1-eo(28,60,f))+.5*ei(82,96,f,2),focus=lambda f:(0,max(-.3,z(f)+.5),0),fstop=5)
+    intro(a,b); area((-6,3,4),(0,0,0),2,1500,(.05,1,.25),6); area((6,3,-1),(0,0,0),2,1100,(.1,1,.4),6); soft(area((-3,-8,6),(0,0,0),4,1100,WH,2,e=lambda f:.62+.6*beat(f))); soft(area((5,-7,-3),(0,0,0),3,380,(.8,1,.85))); area((0,3.2,0),(0,-5,0),6,700,(.05,1,.3),4,e=lambda f:ei(80,95,f,2))
+    def z(f): return -13.5+2.2*ss(28,82,f)+13.9*ei(80,96,f,2.6)
+    camera(lambda f:(-1.1*(1-eo(28,60,f)),z(f),mix(.35*(1-ss(28,82,f)),SZ,ss(83,91,f))),lambda f:(0,z(f)+6,mix(0,SZ,ss(83,91,f))),lambda f:46-20*ei(82,96,f,2),lambda f:-.1*(1-eo(28,60,f)),focus=lambda f:(0,max(-.3,z(f)+.5),0),fstop=6)
 # ---------- 2 · CIUDAD
 def bmat(name,seed,hue):
     """fachada: ventanas + ecualizador verde que sube con el golpe"""
@@ -272,16 +290,14 @@ def s5c(a,b):
         t=text(s,m,sz,.8,.05,'Wide'); t.rotation_euler=(pi/2,0,0); anim(t,loc=lambda f:(x0*(1-back(t0-6,t0+4,f,.9))+(60 if x0<0 else -60)*(x0!=0)*ei(612,624,f,2),-28.0-(24*(1-eo(t0-5,t0+4,f)) if x0==0 else 0)-24*(x0==0)*ei(612,624,f,2),z),scale=lambda f:(sx,1,1))
     camera(lambda f:(58*math.sin(mix(-.55,.07,eo(572,612,f,2))),-61*math.cos(mix(-.55,.07,eo(572,612,f,2)))+2*ss(590,624,f),mix(3,8.5,eo(576,604,f))),lambda f:(0,-24,9.4),lambda f:31,lambda f:mix(.2,0,eo(576,592,f)),fstop=0,shake=.12); return h
 # ---------- 6 · CIERRE
-@shot(624,720,12)
+@shot(624,720,10)
 def s6(a,b):
-    reset(a,b,(0,0,0),transparent=True); mb=mat('emb',(.012,.40,.075),.18,.45,coat=1,emit=.12)
-    for i,o in enumerate(emblem(mb)):
-        x,h=EMB[i]; t0=628+i*4
-        anim(o,loc=lambda f:(x,0,-7*(1-eo(t0,t0+16,f,4))),rot=lambda f:(pi/2,0,2.5*pi*(1-eo(t0,t0+26,f,3.5))),scale=lambda f:(1,1+.10*beat(f,24,4)*(f>664)*(.4+.3*i),1))
-    d=dot(.27,5); T=652
-    def dz(f):
-        if f<T: return 6*(1-ei(638,T,f,2))
-        t=f-T; return .9*abs(math.sin(t*pi/8))*math.exp(-t*.16)
-    anim(d,loc=lambda f:(1.6,0,dz(f)),scale=lambda f:(1,1,1) if abs(f-T)>1.1 else (1.25,1.25,.7))
-    area((-6,3,4),(0,0,0),2,1300,(.2,1,.4),6); area((6,3,-1),(0,0,0),2,1000,(.1,1,.4),6); area((0,-7,6),(0,0,0),3,420); o=area((0,-5,1),(0,0,0),.6,500,WH,6); anim(o,loc=lambda f:(-13+26*ss(656,712,f),-5,1.5))
-    camera(lambda f:(2.6*(1-eo(624,690,f,2.4)),-14.5-2.5*ss(652,664,f)+1.0*ss(664,720,f),-1.35*ss(652,664,f)),lambda f:(0,0,-1.35*ss(652,664,f)),lambda f:44,lambda f:0,fstop=4,focus=lambda f:(0,-.2,0))
+    reset(a,b,(0,0,0),transparent=True); disc,arcs,m=logo(1.55,.10); g=group([disc]+arcs)
+    anim(g,loc=lambda f:(0,9*(1-eo(626,640,f,3)),0),rot=lambda f:(0,0,4*pi*(1-eo(626,636,f,2.6))-.42*ss(647,653,f)*(1-ss(653,672,f))),scale=lambda f:(.0001 if f<627 else eo(626,636,f))*(1+.022*beat(f,24,4)*(f>=660)))
+    for i,o in enumerate(arcs):          # cada arco encaja con una nota: 638, 642, 646
+        T=638+4*i; anim(o,loc=lambda f:(0,-6.5*(1-ei(T-4,T,f,1.6)) if f<T else -.10*math.exp(-(f-T)*.5)*abs(math.sin((f-T)*1.3)),0),scale=lambda f:.0001 if f<T-4 else 1)
+    d=dot(.15,9); T=652                  # el punto de luz cae detrás del disco y lo enciende por el borde
+    anim(d,loc=lambda f:(2.6*(1-ei(638,T,f,2)),1.2,4.2*(1-ei(638,T,f,2))),scale=lambda f:.0001 if f<638 or f>T+1 else 1)
+    area((0,2.2,0),(0,-6,0),4.2,900,(.05,1,.3),4.2,e=lambda f:0 if f<T-1 else .25+1.5*math.exp(-(f-T)*.12))
+    area((-6,3,4),(0,0,0),2,1300,(.2,1,.4),6); area((6,3,-1),(0,0,0),2,1000,(.1,1,.4),6); soft(area((-3,-8,6),(0,0,0),4,1200)); soft(area((4,-8,-3),(0,0,0),3,350)); o=area((0,-5,1),(0,0,0),.5,260,WH,6); anim(o,loc=lambda f:(-13+26*ss(656,712,f),-5,1.5))
+    camera(lambda f:(0,-14.5-2.5*ss(652,664,f)+1.0*ss(664,720,f),-1.35*ss(652,664,f)),lambda f:(0,0,-1.35*ss(652,664,f)),lambda f:44,lambda f:0,fstop=5,focus=lambda f:(0,-.2,0))

@@ -1,6 +1,6 @@
 # Spot "Every moment has a sound" (30 s, 4K, 24 FPS)
 
-Emblema, portadas, interfaz, personajes y música originales. Sin voces.
+Portadas, interfaz, personajes y música originales. Sin voces. El logotipo se extruye con `logo_trace.py <imagen>` a partir del archivo aportado por el cliente (no incluido). Pieza no oficial.
 
 Orden de trabajo (las rutas apuntan a la carpeta `W` definida en `lib.py` y `post.py`):
 
