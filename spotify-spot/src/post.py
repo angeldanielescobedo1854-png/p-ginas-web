@@ -164,7 +164,12 @@ def trans(img,f):
         for q in((0,) if n>1 and False else (0,1,2)):
             s=z*(1+ab*(q-1)); M=np.array([[s,0,W/2*(1-s)-dx*W*t],[0,s,H/2*(1-s)-dy*H*t]],np.float32); ch.append(cv2.warpAffine(img[...,q],M,(W,H),flags=cv2.INTER_LINEAR|cv2.WARP_INVERSE_MAP,borderMode=cv2.BORDER_REFLECT))
         acc=acc+np.stack(ch,-1)
-    img=acc/n
+    img=(acc/n).astype(np.float32)
+    if n>1:      # segunda pasada fina: rellena el hueco entre muestras y elimina el bandeado
+        acc=0; m=9
+        for i in range(m):
+            t=((i+.5)/m-.5)/n*1.15; s=1/(1+zb*t); M=np.array([[s,0,W/2*(1-s)-dx*W*t],[0,s,H/2*(1-s)-dy*H*t]],np.float32); acc=acc+cv2.warpAffine(img,M,(W,H),flags=cv2.INTER_LINEAR|cv2.WARP_INVERSE_MAP,borderMode=cv2.BORDER_REFLECT)
+        img=acc/m
     if f in(407,408,431,432,449,450,473,474,491,519,520): 
         rg=np.random.default_rng(f)
         for _ in range(9): y=int(rg.integers(0,H-10)); h=int(rg.integers(H//60,H//9)); s=int(rg.normal(0,.05)*W); img[y:y+h]=np.roll(img[y:y+h],s,1); 
@@ -177,11 +182,12 @@ def frame(f):
         c0=max(c for c in CUTS if c<=f); c,al,ok=load(f,1); d=tone(c,EXP[c0]).astype(np.float32); tr=(f<96 or 240<=f<384 or f>=624); d=up(d)
         if tr: A=np.clip(up(al),0,1)[...,None]; img=under(f)*(1-A)+d
         else: img=d
+    if 450<=f<474: k=np.clip((img.min(-1,keepdims=True)-.50)/.22,0,1); img=img+(np.array([.97,.96,.95],np.float32)-img)*k*k*(3-2*k)
     img=over(np.clip(img,0,1).astype(np.float32),f); img=np.clip(trans(img,f),0,1)
     cin=1. if (96<=f<240 or 384<=f<432 or 528<=f<624) else .35       # curva + sombras frías / luces cálidas
     img=img+cin*.10*(img*img*(3-2*img)-img)*2; l=img.mean(-1,keepdims=True); img=img+cin*(.018*(1-l)*np.array([-.4,.1,.7],np.float32)*l*4+.012*l*np.array([1,.3,-.8],np.float32))
     l=img@np.array([.25,.6,.15],np.float32); img=np.clip(l[...,None]+(img-l[...,None])*1.12,0,1); v=1-(1-VIG)*(1. if cin==1 else .35); img=img*v
-    fl={96:.55,97:.25,392:.85,393:.3,528:.35,660:.10}.get(f,0); img=img+(1-img)*fl*(np.array([.7,1,.8],np.float32))
+    fl={96:.55,97:.25,392:.85,393:.10,528:.35,660:.10}.get(f,0); img=img+(1-img)*fl*(np.array([.7,1,.8],np.float32))
     if f>=712: img=img*(1-ss(712,720,f))
     if f<4: img=img*ss(-1,4,f)
     rg=np.random.default_rng(f); a,b=rg.integers(0,64,2); g=GN[f%3][a:a+H,b:b+W,None]; l=img.mean(-1,keepdims=True); img=img+g*(.012+.016*(1-np.abs(2*l-1)))*(l>.004)
