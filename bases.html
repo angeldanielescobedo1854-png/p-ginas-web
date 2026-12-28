@@ -439,16 +439,15 @@ const aros = [0, 1, 2].map(() => efecto(new THREE.RingGeometry(0.978, 1, 128)));
 
 function levitar(t, quieto) {
   const radio = AJUSTES.radioCuerpo * baseAbajo.scale.x;
-  brilloBase.position.y = techoBase + 0.02;
+  const bajada = baseAbajo.position.y + AJUSTES.abajo.distancia;   // 0 en su sitio
+  brilloBase.position.y = techoBase + 0.02 + bajada;
   brilloBase.scale.setScalar(radio * 0.95);
   brilloBase.material.opacity = 0.55 + (quieto ? 0 : Math.sin(t * 1.2) * 0.1);
-  brilloBase.position.x = baseAbajo.position.x;
   aros.forEach((aro, k) => {
     const p = ((quieto ? 0 : t * 0.22) + k / aros.length) % 1;   // 0 en la tapa, 1 en el auto
-    aro.position.y = techoBase + 0.04 + p * HUECO;
+    aro.position.y = techoBase + 0.04 + p * HUECO + bajada;
     aro.scale.setScalar(radio * (0.9 - p * 0.3));
     aro.material.opacity = Math.sin(p * Math.PI) * 0.28;
-    aro.position.x = baseAbajo.position.x;
   });
 }
 
@@ -546,12 +545,11 @@ renderer.setAnimationLoop((ahora) => {
   if (!arrastre) vista = quieto ? objetivo : vista + (objetivo - vista) * (1 - Math.exp(-dt * 3.5));
   const meta = solo ? 1 : 0;
   parte = quieto || Math.abs(meta - parte) < 0.002 ? meta : parte + (meta - parte) * (1 - Math.exp(-dt * 5));
-  if (parte !== parteDibujada) {                 // las bases salen por los costados
+  if (parte !== parteDibujada) {                 // la de arriba sale hacia arriba y la de abajo hacia abajo
     parteDibujada = parte;
-    const mitad = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.position.z * camera.aspect;
-    const salida = parte * (mitad * 1.3 + AJUSTES.radioCuerpo * baseAbajo.scale.x * 1.6);
-    baseArriba.position.x = -salida;           // la de arriba a la izquierda, la de abajo a la derecha
-    baseAbajo.position.x = salida;
+    const salida = parte * 5;
+    baseArriba.position.y = AJUSTES.arriba.distancia + salida;
+    baseAbajo.position.y = -AJUSTES.abajo.distancia - salida;
     pintarBases();
   }
   acomodar(t, quieto);
