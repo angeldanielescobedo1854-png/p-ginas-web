@@ -18,7 +18,6 @@
   /* Luz roja que sube desde abajo: cubre un tercio de la pantalla y se difumina. */
   #resplandor {
     position: fixed; inset: auto 0 0; height: 33.333vh; height: 33.333svh; pointer-events: none;
-    mix-blend-mode: screen;
     background: linear-gradient(to top,
       rgb(225 0 24 / .85) 0%, rgb(215 0 24 / .58) 22%, rgb(200 0 22 / .32) 45%,
       rgb(190 0 20 / .13) 68%, rgb(180 0 20 / .035) 86%, rgb(180 0 20 / 0) 100%);
@@ -71,8 +70,8 @@
 </head>
 <body>
 
-<canvas id="fondo" aria-hidden="true"></canvas>
 <div id="resplandor" aria-hidden="true"></div>
+<canvas id="fondo" aria-hidden="true"></canvas>
 <canvas id="escena" role="img" aria-label="Auto Mitsubishi en 3D flotando entre dos bases de metal con un resplandor rojo abajo, con el modelo anterior y el siguiente a los lados. Desliza para cambiar."></canvas>
 
 <!-- ===== NOMBRE Y CONTROLES DEL MODELO ===== -->
@@ -117,7 +116,6 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.autoClear = false;            // se dibujan dos escenas: las bases y el auto
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x000000);
 renderer.setClearColor(0x000000, 0);
 
 // La cámara mira justo al centro: por eso la base de arriba se ve desde abajo
