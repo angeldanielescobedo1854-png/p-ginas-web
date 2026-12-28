@@ -286,22 +286,21 @@ function liberar({ grupo, listo }) {
 }
 
 const POSE = -0.75, VUELTA = Math.PI * 2;
-let vueltas = 0;                    // giro extra de los autos mientras se mueven
-// Cada paso del carrusel (o la salida a solas) da una vuelta; al detenerse regresa a su pose.
-let angulo = 0, impulso = 0;       // lo que se ve: arranca despacio y va ganando velocidad
-function girar(paso, dt) {
-  vueltas += paso * VUELTA;
-  const vuelve = Math.round(vueltas / VUELTA) * VUELTA;
-  if (Math.abs(paso) < dt * 0.35) vueltas += (vuelve - vueltas) * (1 - Math.exp(-dt * 7));
-  if (Math.abs(vuelve - vueltas) < 0.002) vueltas = vuelve;
+// Solo gira el auto elegido: cada paso del carrusel (o la salida a solas) es una vuelta.
+// Al detenerse regresa a su pose. Arranca despacio y va ganando velocidad.
+function girar(auto, paso, dt) {
+  auto.vueltas += paso * VUELTA;
+  const vuelve = Math.round(auto.vueltas / VUELTA) * VUELTA;
+  if (Math.abs(paso) < dt * 0.35) auto.vueltas += (vuelve - auto.vueltas) * (1 - Math.exp(-dt * 7));
+  if (Math.abs(vuelve - auto.vueltas) < 0.002) auto.vueltas = vuelve;
   const W = 4.5;                   // más bajo = arranque más lento
-  impulso += (W * W * (vueltas - angulo) - 2 * W * impulso) * dt;
-  angulo += impulso * dt;
+  auto.impulso += (W * W * (auto.vueltas - auto.angulo) - 2 * W * auto.impulso) * dt;
+  auto.angulo += auto.impulso * dt;
 }
 
 function traer(i) {
   if (autos.has(i)) return autos.get(i);
-  const auto = { grupo: null, materiales: [] };
+  const auto = { grupo: null, materiales: [], vueltas: 0, angulo: 0, impulso: 0 };
   autos.set(i, auto);
   auto.promesa = Promise.all([cargador.loadAsync(`modelos/${MODELOS[i][0]}.glb`), estudio]).then(async ([{ scene: modelo }, reflejo]) => {
     if (autos.get(i) !== auto) return;
@@ -494,7 +493,7 @@ function acomodar(t, quieto) {
       mezcla(y, soloY, q) + flota,
       mezcla(-c * fondo, 0, q)
     );
-    auto.giro.rotation.y = POSE + angulo;
+    auto.giro.rotation.y = POSE + auto.angulo;
     auto.grupo.rotation.x = (vertical ? 0.2 : 0.13) + q * Math.atan2(soloY, camera.position.z);
     auto.grupo.scale.setScalar(mezcla(escala * (1 - c * 0.12), soloEscala, q));
     const brillo = 1 - c * 0.84;    // los de los lados quedan oscuros
@@ -569,7 +568,10 @@ renderer.setAnimationLoop((ahora) => {
     baseAbajo.position.y = -AJUSTES.abajo.distancia - salida;
     pintarBases();
   }
-  if (!quieto) girar(vista - vistaAntes + parte - parteAntes, dt);
+  if (!quieto) {
+    const paso = vista - vistaAntes + parte - parteAntes;
+    for (const [i, auto] of autos) girar(auto, i === indice(objetivo) ? paso : 0, dt);
+  }
   acomodar(t, quieto);
   levitar(t, quieto);
   dibujar();
