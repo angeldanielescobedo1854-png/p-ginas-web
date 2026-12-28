@@ -19,7 +19,7 @@
 
   /* Nombre grande arriba, flechas a los lados del auto y puntos abajo. */
   #nombre {
-    position: fixed; inset: 20% 16px auto; margin: 0; text-align: center; pointer-events: none;
+    position: fixed; inset: 27.5% 16px auto; margin: 0; text-align: center; pointer-events: none;
   }
   #marca { display: block; font-size: clamp(14px, 2.4vh, 20px); color: #9aa0a8; }
   #titulo {
@@ -38,7 +38,7 @@
   .flecha:hover { background: #1c1e22; }
   .flecha:active { scale: 0.95; }
   button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
-  #pie { position: fixed; inset: auto 16px 20%; text-align: center; }
+  #pie { position: fixed; inset: auto 16px 27%; text-align: center; }
   #puntos { display: flex; justify-content: center; flex-wrap: wrap; }
   #puntos button { width: 24px; height: 32px; padding: 0; border: 0; background: none; cursor: pointer; }
   #puntos button::after {
@@ -50,12 +50,16 @@
   /* En celular vertical las flechas bajan para no tapar el auto. */
   /* En pantallas anchas los puntos van en una esquina, lejos del auto. */
   @media (min-aspect-ratio: 4/5) {
-    #pie { inset: auto auto 16px 16px; width: min(150px, 22vw); }
+    /* Nombre y puntos en la esquina de abajo, sin tapar las bases. */
+    #nombre { inset: auto auto 92px 24px; width: 27vw; text-align: left; }
+    #titulo { font-size: clamp(22px, min(4.6vw, 8vh), 64px); }
+    #pie { inset: auto auto 16px 18px; width: min(170px, 24vw); text-align: left; }
+    #puntos { justify-content: flex-start; }
   }
   @media (max-aspect-ratio: 4/5) {
-    .flecha { top: auto; bottom: 27%; translate: none; }
-    #antes { left: 24px; }
-    #despues { right: 24px; }
+    .flecha { top: auto; bottom: 27%; translate: none; width: 44px; height: 44px; }
+    #antes { left: 8px; }
+    #despues { right: 8px; }
   }
 
   #aviso { position: fixed; inset: auto 16px 24px; margin: 0; text-align: center; }
@@ -108,8 +112,8 @@ const AJUSTES = {
   radioCuello: 1.22,      // cilindro chico
   // alto: cuánto sobresale el cilindro chico (menos = más plana)
   // distancia: del centro de la pantalla al hombro del cilindro grande (más = se asoma menos)
-  arriba: { alto: 0.5,  distancia: 4.05 },
-  abajo:  { alto: 0.5,  distancia: 4.05 },
+  arriba: { alto: 0.5,  distancia: 3.3 },
+  abajo:  { alto: 0.5,  distancia: 3.3 },
 };
 
 /* ===== Escena y cámara ===== */
@@ -248,7 +252,7 @@ function crearBase(h) {
   discos.push(disco);
 
   // Haz de luz suave que sale del disco hacia el centro.
-  const largo_haz = 3.6;
+  const largo_haz = 2.6;
   const haz = new THREE.Mesh(
     new THREE.CylinderGeometry(r * 2.1, r - 0.12, largo_haz, 96, 1, true),
     new THREE.ShaderMaterial({
@@ -267,7 +271,7 @@ function crearBase(h) {
         void main(){
           float orilla = pow(abs(dot(normalize(n), normalize(v))), 2.0);   // sin bordes duros
           float caida = pow(1.0 - alto, 2.2);
-          gl_FragColor = vec4(color, 0.075 * fuerza * orilla * caida);
+          gl_FragColor = vec4(color, 0.045 * fuerza * orilla * caida);
         }`,
     })
   );
@@ -483,7 +487,7 @@ function ajustarTamano() {
   baseAbajo.scale.set(s, 1, s);
   baseArriba.scale.set(s, 1, s);
   // El auto ocupa casi todo el ancho en celular y no crece de más en pantallas grandes.
-  flotar.userData.escala = Math.min(1.95, (mitad * 2) / 5.15);
+  flotar.userData.escala = Math.min(1.6, (mitad * 2) / 5.15);
   flotar.rotation.x = camera.aspect < 0.8 ? 0.2 : 0.13;   // en vertical se ve más desde arriba
   dibujar();
 }
