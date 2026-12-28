@@ -425,7 +425,7 @@ function acomodar(t, quieto) {
     auto.grupo.visible = a < 1.6;
     auto.grupo.position.set(
       THREE.MathUtils.clamp(d, -2, 2) * lado,
-      quieto ? 0 : Math.sin(t * 1.15 + i * 1.7) * 0.2 * (1 - c * 0.5),
+      quieto ? 0 : Math.sin(t * 0.6 + i * 1.7) * 0.08 * (1 - c * 0.5),
       -c * fondo
     );
     auto.grupo.rotation.x = vertical ? 0.2 : 0.13;
