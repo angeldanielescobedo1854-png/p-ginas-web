@@ -391,7 +391,7 @@ centro.addColorStop(1, 'rgba(255,255,255,0)');
 tinta.fillStyle = centro;
 tinta.fillRect(0, 0, 128, 128);
 const brilloBase = efecto(new THREE.PlaneGeometry(2, 2), new THREE.CanvasTexture(degradado));
-const aros = [0, 1, 2].map(() => efecto(new THREE.RingGeometry(0.965, 1, 128)));
+const aros = [0, 1, 2].map(() => efecto(new THREE.RingGeometry(0.978, 1, 128)));
 
 function levitar(t, quieto) {
   const radio = AJUSTES.radioCuerpo * baseAbajo.scale.x;
@@ -402,7 +402,7 @@ function levitar(t, quieto) {
     const p = ((quieto ? 0 : t * 0.22) + k / aros.length) % 1;   // 0 en la tapa, 1 en el auto
     aro.position.y = techoBase + 0.04 + p * HUECO;
     aro.scale.setScalar(radio * (0.9 - p * 0.3));
-    aro.material.opacity = Math.sin(p * Math.PI) * 0.6;
+    aro.material.opacity = Math.sin(p * Math.PI) * 0.28;
   });
 }
 
