@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bases metálicas 3D</title>
+<meta name="claude:search" content="Escena 3D a pantalla completa con dos bases cilíndricas de metal gris oscuro sobre fondo negro, una arriba y otra abajo, enfrentadas y centradas. Sus caras emiten una luz blanca suave. El centro está vacío, listo para colocar un producto, texto u objeto.">
+<meta name="theme-color" content="#000000">
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #000; color: #e9ebee; overflow: hidden; }
+  body { font: 16px/1.5 system-ui, sans-serif; }
+
+  #escena { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+
+  /* Hueco libre entre las dos bases. Todo lo que pongas dentro queda centrado. */
+  #centro {
+    position: fixed;
+    inset: 31% 0;
+    display: grid;
+    place-items: center;
+    padding-inline: 16px;
+    pointer-events: none;
+  }
+  #centro > * { pointer-events: auto; }
+
+  #aviso { position: fixed; inset: auto 16px 24px; margin: 0; text-align: center; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+
+<canvas id="escena" role="img" aria-label="Dos bases cilíndricas de metal gris oscuro, una arriba y otra abajo, que emiten una luz blanca suave"></canvas>
+
+<!-- ===== ESPACIO DEL CENTRO: aquí van las cosas que agreguemos después ===== -->
+<main id="centro"></main>
+
+<p id="aviso" hidden>No se pudo cargar la escena 3D. Revisa tu conexión o prueba con otro navegador.</p>
+
+<script>
+  // Si algo falla (sin internet o sin WebGL) se avisa en vez de dejar todo negro.
+  const mostrarAviso = () => { document.getElementById('aviso').hidden = false; };
+</script>
+<script type="module" onerror="mostrarAviso()">
+const [THREE, { EffectComposer }, { RenderPass }, { UnrealBloomPass }, { OutputPass }, { ShaderPass }] =
+  await Promise.all([
+    import('three'),
+    import('three/addons/postprocessing/EffectComposer.js'),
+    import('three/addons/postprocessing/RenderPass.js'),
+    import('three/addons/postprocessing/UnrealBloomPass.js'),
+    import('three/addons/postprocessing/OutputPass.js'),
+    import('three/addons/postprocessing/ShaderPass.js'),
+  ]).catch((e) => { mostrarAviso(); throw e; });
+
+/* ===== AJUSTES: lo que probablemente quieras cambiar ===== */
+const AJUSTES = {
+  metal: 0x4a4d52,        // gris oscuro del metal
+  luz: 0xffffff,          // color de la luz
+  intensidad: 1,          // 0 = apagada, 1 = suave, 2 = fuerte
+  radioCuerpo: 2.1,       // cilindro grande
+  radioCuello: 1.22,      // cilindro chico
+  altoCuello: 1.38,
+  separacion: 2.45,       // del centro de la pantalla a la cara de cada base
+};
+
+/* ===== Escena y cámara ===== */
+let renderer;
+try {
+  renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('escena'), powerPreference: 'high-performance' });
+} catch (e) { mostrarAviso(); throw e; }
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x000000);
+
+// La cámara mira justo al centro: por eso la base de arriba se ve desde abajo
+// y la de abajo se ve desde arriba, igual que en el dibujo.
+const camera = new THREE.PerspectiveCamera(56, 1, 0.1, 60);
+camera.position.set(0, 0, 10);
+
+/* ===== Estudio de luces que se refleja en el metal ===== */
+function crearReflejos() {
+  const estudio = new THREE.Scene();
+  const panel = (x, y, z, ancho, alto, fuerza) => {
+    const m = new THREE.Mesh(
+      new THREE.PlaneGeometry(ancho, alto),
+      new THREE.MeshBasicMaterial({ color: new THREE.Color().setScalar(fuerza), side: THREE.DoubleSide })
+    );
+    m.position.set(x, y, z);
+    m.lookAt(0, 0, 0);
+    estudio.add(m);
+  };
+  estudio.background = new THREE.Color().setScalar(0.11);
+  panel(-9, 0, 3.5, 2.6, 22, 5);      // tira izquierda
+  panel(9, 0, 1, 1.6, 22, 5);         // tira derecha, más fina
+  panel(2, 0, 11, 9, 22, 0.4);        // relleno frontal muy tenue
+  panel(0, 9, -8, 14, 3, 0.45);       // detrás, arriba: dibuja el hombro de abajo
+  panel(0, -9, -8, 14, 3, 0.45);      // detrás, abajo: dibuja el hombro de arriba
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const textura = pmrem.fromScene(estudio, 0.02).texture;
+  pmrem.dispose();
+  return textura;
+}
+scene.environment = crearReflejos();
+
+/* ===== Metal torneado: rayitas finas alrededor del cilindro ===== */
+function texturaTorneada() {
+  const c = document.createElement('canvas');
+  c.width = 4; c.height = 1024;
+  const g = c.getContext('2d');
+  let semilla = 7;
+  const azar = () => (semilla = (semilla * 16807) % 2147483647) / 2147483647;
+  for (let y = 0; y < c.height; y++) {
+    const v = 165 + Math.round((azar() - 0.5) * 80);
+    g.fillStyle = `rgb(${v},${v},${v})`;
+    g.fillRect(0, y, c.width, 1);
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  return t;
+}
+const rayas = texturaTorneada();
+const metal = new THREE.MeshPhysicalMaterial({
+  color: AJUSTES.metal,
+  metalness: 1,
+  roughness: 0.52,
+  roughnessMap: rayas,
+  bumpMap: rayas,
+  bumpScale: 0.12,
+  anisotropy: 0.55,
+  anisotropyRotation: Math.PI / 2,   // el brillo se estira a lo largo, como en metal torneado
+});
+
+/* ===== Forma de la base ===== */
+// Perfil con esquinas redondeadas: cada punto es [radio, altura, redondeo].
+function perfilRedondeado(puntos) {
+  const salida = [];
+  puntos.forEach(([x, y, r = 0], i) => {
+    const p = new THREE.Vector2(x, y);
+    if (!r || i === 0 || i === puntos.length - 1) { salida.push(p); return; }
+    const haciaA = new THREE.Vector2(puntos[i - 1][0], puntos[i - 1][1]).sub(p).normalize();
+    const haciaB = new THREE.Vector2(puntos[i + 1][0], puntos[i + 1][1]).sub(p).normalize();
+    // Los puntos de apoyo mantienen planas las caras a los lados de la curva.
+    salida.push(p.clone().addScaledVector(haciaA, r * 1.15));
+    const a = p.clone().addScaledVector(haciaA, r), b = p.clone().addScaledVector(haciaB, r);
+    for (let k = 0; k <= 10; k++) {
+      const t = k / 10, s = 1 - t;
+      salida.push(new THREE.Vector2(
+        s * s * a.x + 2 * s * t * p.x + t * t * b.x,
+        s * s * a.y + 2 * s * t * p.y + t * t * b.y
+      ));
+    }
+    salida.push(p.clone().addScaledVector(haciaB, r * 1.15));
+  });
+  return salida;
+}
+
+const discos = [], luces = [];
+
+function crearBase() {
+  const { radioCuerpo: R, radioCuello: r, altoCuello: h } = AJUSTES;
+  const base = new THREE.Group();
+
+  const puntos = perfilRedondeado([
+    [R, -9], [R, 0, 0.07],            // cuerpo y canto del hombro
+    [r, 0, 0.05],                     // unión del hombro con el cuello
+    [r, h, 0.045],                    // cuello y canto de arriba
+    [r - 0.11, h, 0.025],             // labio
+    [r - 0.11, h - 0.12],             // interior, donde va la luz
+  ]);
+  const geo = new THREE.LatheGeometry(puntos, 512);
+  // Las rayitas se reparten según la distancia real a lo largo del perfil.
+  const largo = [0];
+  for (let i = 1; i < puntos.length; i++) largo[i] = largo[i - 1] + puntos[i].distanceTo(puntos[i - 1]);
+  const uv = geo.attributes.uv;
+  for (let i = 0; i < uv.count; i++) uv.setY(i, largo[i % puntos.length] / 3);
+  base.add(new THREE.Mesh(geo, metal));
+
+  // Disco difusor que emite la luz blanca.
+  const disco = new THREE.Mesh(
+    new THREE.CircleGeometry(r - 0.1, 128),
+    new THREE.ShaderMaterial({
+      uniforms: { color: { value: new THREE.Color(AJUSTES.luz) }, fuerza: { value: 0 }, radio: { value: r - 0.1 } },
+      vertexShader: `varying vec2 p; void main(){ p = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+      fragmentShader: `
+        uniform vec3 color; uniform float fuerza, radio; varying vec2 p;
+        void main(){
+          float d = length(p) / radio;
+          float borde = smoothstep(0.80, 0.97, d);              // aro un poco más brillante
+          float brillo = mix(0.60, 0.49, d * d) + borde * 0.85;
+          gl_FragColor = vec4(color * brillo * fuerza, 1.0);
+        }`,
+    })
+  );
+  disco.rotation.x = -Math.PI / 2;
+  disco.position.y = h - 0.07;
+  base.add(disco);
+  discos.push(disco);
+
+  // Luz real que baña la base de enfrente.
+  const luz = new THREE.PointLight(AJUSTES.luz, 0, 0, 1.6);
+  luz.position.y = h + 0.55;
+  base.add(luz);
+  luces.push(luz);
+  return base;
+}
+
+const baseAbajo = crearBase();
+const baseArriba = crearBase();
+baseAbajo.position.y = -(AJUSTES.separacion + AJUSTES.altoCuello);
+baseArriba.position.y = AJUSTES.separacion + AJUSTES.altoCuello;
+baseArriba.rotation.x = Math.PI;
+scene.add(baseAbajo, baseArriba);
+
+// Grupo vacío en el centro exacto, para objetos 3D que agreguemos después.
+const centro3D = new THREE.Group();
+scene.add(centro3D);
+
+/* ===== Resplandor ===== */
+const objetivo = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 });
+const composer = new EffectComposer(renderer, objetivo);
+composer.addPass(new RenderPass(scene, camera));
+const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.42, 0.85, 0.5);
+composer.addPass(bloom);
+composer.addPass(new OutputPass());
+// Un grano imperceptible evita escalones en el degradado sobre negro.
+composer.addPass(new ShaderPass({
+  uniforms: { tDiffuse: { value: null } },
+  vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`,
+  fragmentShader: `
+    uniform sampler2D tDiffuse; varying vec2 vUv;
+    float azar(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+    void main(){
+      vec4 c = texture2D(tDiffuse, vUv);
+      float n = azar(gl_FragCoord.xy) + azar(gl_FragCoord.xy + 17.0) - 1.0;
+      gl_FragColor = vec4(c.rgb + n / 255.0, 1.0);
+    }`,
+}));
+
+/* ===== Dibujar ===== */
+function ponerLuz(k) {
+  const f = AJUSTES.intensidad * k;
+  discos.forEach((d) => { d.material.uniforms.fuerza.value = f; });
+  luces.forEach((l) => { l.intensity = 2.2 * f; });
+}
+// La escena está quieta, así que solo se dibuja cuando algo cambia.
+const dibujar = () => composer.render();
+
+function ajustarTamano() {
+  const w = innerWidth, h = innerHeight;
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.setSize(w, h, false);
+  composer.setPixelRatio(renderer.getPixelRatio());
+  composer.setSize(w, h);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+  // En pantallas muy angostas las bases se afinan para no salirse por los lados.
+  const mitad = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.position.z * camera.aspect;
+  const s = Math.min(1, (mitad * 0.88) / (AJUSTES.radioCuerpo * 1.03));
+  baseAbajo.scale.set(s, 1, s);
+  baseArriba.scale.set(s, 1, s);
+  dibujar();
+}
+addEventListener('resize', ajustarTamano);
+
+// La luz se enciende suavemente al entrar.
+const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
+// window.__listo avisa que terminó de encender (sirve para capturas y pruebas).
+ponerLuz(quieto ? 1 : 0);
+ajustarTamano();
+if (!quieto) {
+  const inicio = performance.now();
+  (function encender(ahora) {
+    const t = Math.min(1, Math.max(0, (ahora - inicio) / 1400));
+    ponerLuz(1 - (1 - t) ** 3);
+    dibujar();
+    if (t < 1) requestAnimationFrame(encender);
+    else window.__listo = true;
+  })(inicio);
+} else window.__listo = true;
+</script>
+</body>
+</html>
