@@ -17,21 +17,46 @@
   #escena { touch-action: none; cursor: grab; }
   #escena:active { cursor: grabbing; }
 
-  #selector {
-    position: fixed; left: 50%; bottom: 23%; transform: translateX(-50%);
-    display: flex; align-items: center; gap: 8px; width: min(360px, calc(100% - 32px));
+  /* Nombre grande arriba, flechas a los lados del auto y puntos abajo. */
+  #nombre {
+    position: fixed; inset: 20% 16px auto; margin: 0; text-align: center; pointer-events: none;
   }
-  #selector button {
-    flex: none; width: 44px; height: 44px; border-radius: 50%;
-    border: 1px solid #3a3d42; background: #0d0e10; color: inherit;
-    font-size: 22px; line-height: 1; cursor: pointer;
-    transition: background-color .15s, transform .1s;
+  #marca { display: block; font-size: clamp(14px, 2.4vh, 20px); color: #9aa0a8; }
+  #titulo {
+    display: block; font-weight: 800; line-height: 1.05; text-wrap: balance;
+    font-size: clamp(26px, min(10vw, 8.5vh), 84px);
   }
-  #selector button:hover { background: #1c1e22; }
-  #selector button:active { transform: scale(0.95); }
-  #selector button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
-  #nombre { flex: 1; margin: 0; text-align: center; font-weight: 600; }
-  #estado { display: block; min-height: 1.5em; font-size: 13px; font-weight: 400; color: #9aa0a8; }
+  .flecha {
+    position: fixed; top: 50%; translate: 0 -50%;
+    width: 52px; height: 52px; border-radius: 50%;
+    border: 1px solid #3a3d42; background: rgb(13 14 16 / .8); color: inherit;
+    font-size: 26px; line-height: 1; cursor: pointer;
+    transition: background-color .15s, scale .1s;
+  }
+  #antes { left: max(16px, 50% - 620px); }
+  #despues { right: max(16px, 50% - 620px); }
+  .flecha:hover { background: #1c1e22; }
+  .flecha:active { scale: 0.95; }
+  button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+  #pie { position: fixed; inset: auto 16px 20%; text-align: center; }
+  #puntos { display: flex; justify-content: center; flex-wrap: wrap; }
+  #puntos button { width: 24px; height: 32px; padding: 0; border: 0; background: none; cursor: pointer; }
+  #puntos button::after {
+    content: ''; display: block; width: 8px; height: 8px; margin: auto;
+    border-radius: 50%; background: #45484f;
+  }
+  #puntos button[aria-current="true"]::after { background: #fff; box-shadow: 0 0 10px #fff; }
+  #estado { display: block; min-height: 1.5em; font-size: 13px; color: #9aa0a8; }
+  /* En celular vertical las flechas bajan para no tapar el auto. */
+  /* En pantallas anchas los puntos van en una esquina, lejos del auto. */
+  @media (min-aspect-ratio: 4/5) {
+    #pie { inset: auto auto 16px 16px; width: min(150px, 22vw); }
+  }
+  @media (max-aspect-ratio: 4/5) {
+    .flecha { top: auto; bottom: 27%; translate: none; }
+    #antes { left: 24px; }
+    #despues { right: 24px; }
+  }
 
   #aviso { position: fixed; inset: auto 16px 24px; margin: 0; text-align: center; }
 </style>
@@ -46,12 +71,14 @@
 
 <canvas id="escena" role="img" aria-label="Auto Mitsubishi en 3D flotando entre dos bases de metal que emiten luz blanca. Arrastra para girarlo."></canvas>
 
-<!-- ===== SELECTOR DE MODELO ===== -->
-<nav id="selector" aria-label="Elegir modelo">
-  <button type="button" id="antes" aria-label="Modelo anterior">&#8249;</button>
-  <p id="nombre" aria-live="polite"><span id="titulo">Mitsubishi</span><span id="estado">Cargando…</span></p>
-  <button type="button" id="despues" aria-label="Modelo siguiente">&#8250;</button>
-</nav>
+<!-- ===== NOMBRE Y CONTROLES DEL MODELO ===== -->
+<h1 id="nombre" aria-live="polite"><span id="marca">Mitsubishi</span> <span id="titulo"></span></h1>
+<button type="button" class="flecha" id="antes" aria-label="Modelo anterior">&#8249;</button>
+<button type="button" class="flecha" id="despues" aria-label="Modelo siguiente">&#8250;</button>
+<div id="pie">
+  <nav id="puntos" aria-label="Elegir modelo"></nav>
+  <span id="estado">Cargando…</span>
+</div>
 
 <p id="aviso" hidden>No se pudo cargar la escena 3D. Revisa tu conexión o prueba con otro navegador.</p>
 
@@ -220,6 +247,33 @@ function crearBase(h) {
   base.add(disco);
   discos.push(disco);
 
+  // Haz de luz suave que sale del disco hacia el centro.
+  const largo_haz = 3.6;
+  const haz = new THREE.Mesh(
+    new THREE.CylinderGeometry(r * 2.1, r - 0.12, largo_haz, 96, 1, true),
+    new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+      uniforms: { color: disco.material.uniforms.color, fuerza: disco.material.uniforms.fuerza },
+      vertexShader: `
+        varying float alto; varying vec3 n, v;
+        void main(){
+          alto = uv.y;
+          vec4 p = modelViewMatrix * vec4(position, 1.0);
+          n = normalize(normalMatrix * normal); v = -p.xyz;
+          gl_Position = projectionMatrix * p;
+        }`,
+      fragmentShader: `
+        uniform vec3 color; uniform float fuerza; varying float alto; varying vec3 n, v;
+        void main(){
+          float orilla = pow(abs(dot(normalize(n), normalize(v))), 2.0);   // sin bordes duros
+          float caida = pow(1.0 - alto, 2.2);
+          gl_FragColor = vec4(color, 0.075 * fuerza * orilla * caida);
+        }`,
+    })
+  );
+  haz.position.y = h - 0.07 + largo_haz / 2;
+  base.add(haz);
+
   // Luz real que baña la base de enfrente.
   const luz = new THREE.PointLight(AJUSTES.luz, 0, 0, 1.6);
   luz.position.y = h + 0.55;
@@ -282,7 +336,6 @@ const escenaAutos = new THREE.Scene();
 escenaAutos.environment = reflejosAutos;
 const flotar = new THREE.Group();   // sube y baja
 const girar = new THREE.Group();    // da vueltas
-flotar.rotation.x = 0.13;           // inclinado un poco para ver el techo
 girar.rotation.y = -0.75;           // vista de tres cuartos
 flotar.add(girar);
 escenaAutos.add(flotar);
@@ -328,7 +381,8 @@ let aparecio = 0;                   // momento en que entró el auto actual
 async function mostrar(i) {
   actual = (i + MODELOS.length) % MODELOS.length;
   const pedido = actual;
-  titulo.textContent = `Mitsubishi ${MODELOS[pedido][1]}`;
+  titulo.textContent = MODELOS[pedido][1];
+  [...puntos.children].forEach((p, k) => p.setAttribute('aria-current', k === pedido));
   estado.textContent = 'Cargando…';
   try {
     const auto = await traer(pedido, (e) => {
@@ -355,6 +409,14 @@ async function mostrar(i) {
   }
 }
 
+const puntos = document.getElementById('puntos');
+MODELOS.forEach(([, nombre], i) => {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.setAttribute('aria-label', `Mitsubishi ${nombre}`);
+  b.addEventListener('click', () => mostrar(i));
+  puntos.append(b);
+});
 document.getElementById('antes').addEventListener('click', () => mostrar(actual - 1));
 document.getElementById('despues').addEventListener('click', () => mostrar(actual + 1));
 addEventListener('keydown', (e) => {
@@ -417,11 +479,12 @@ function ajustarTamano() {
   camera.updateProjectionMatrix();
   // En pantallas muy angostas las bases se afinan para no salirse por los lados.
   const mitad = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.position.z * camera.aspect;
-  const s = Math.min(1, (mitad * 0.88) / (AJUSTES.radioCuerpo * 1.03));
+  const s = Math.min(1.35, (mitad * 0.92) / (AJUSTES.radioCuerpo * 1.03));
   baseAbajo.scale.set(s, 1, s);
   baseArriba.scale.set(s, 1, s);
   // El auto ocupa casi todo el ancho en celular y no crece de más en pantallas grandes.
-  flotar.userData.escala = Math.min(1.45, (mitad * 1.84) / 5.6);
+  flotar.userData.escala = Math.min(1.95, (mitad * 2) / 5.15);
+  flotar.rotation.x = camera.aspect < 0.8 ? 0.2 : 0.13;   // en vertical se ve más desde arriba
   dibujar();
 }
 addEventListener('resize', ajustarTamano);
