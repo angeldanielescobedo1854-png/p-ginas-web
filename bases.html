@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Modelos Mitsubishi en 3D</title>
-<meta name="claude:search" content="Visor 3D de modelos Mitsubishi: un auto flota girando entre dos bases de metal gris oscuro que emiten luz blanca, sobre fondo negro. El anterior y el siguiente se ven oscuros a los lados; se cambia deslizando o con las flechas. Incluye L200, Mirage G4, Outlander y Xpander.">
+<meta name="claude:search" content="Visor 3D de modelos Mitsubishi: un auto flota girando entre dos bases de metal gris oscuro, sobre fondo negro con un resplandor rojo que sube desde abajo. El anterior y el siguiente se ven oscuros a los lados; se cambia deslizando o con las flechas. Incluye L200, Mirage G4, Outlander y Xpander.">
 <meta name="theme-color" content="#000000">
 <style>
   :root { color-scheme: dark; }
@@ -15,6 +15,14 @@
   #escena, #fondo { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
 
   #escena { touch-action: none; }
+  /* Luz roja que sube desde abajo: cubre un tercio de la pantalla y se difumina. */
+  #resplandor {
+    position: fixed; inset: auto 0 0; height: 33.333vh; height: 33.333svh; pointer-events: none;
+    mix-blend-mode: screen;
+    background: linear-gradient(to top,
+      rgb(225 0 24 / .85) 0%, rgb(215 0 24 / .58) 22%, rgb(200 0 22 / .32) 45%,
+      rgb(190 0 20 / .13) 68%, rgb(180 0 20 / .035) 86%, rgb(180 0 20 / 0) 100%);
+  }
 
   /* Nombre grande arriba, flechas a los lados del auto y puntos abajo. */
   #nombre {
@@ -64,7 +72,8 @@
 <body>
 
 <canvas id="fondo" aria-hidden="true"></canvas>
-<canvas id="escena" role="img" aria-label="Auto Mitsubishi en 3D flotando entre dos bases de metal que emiten luz blanca, con el modelo anterior y el siguiente a los lados. Desliza para cambiar."></canvas>
+<div id="resplandor" aria-hidden="true"></div>
+<canvas id="escena" role="img" aria-label="Auto Mitsubishi en 3D flotando entre dos bases de metal con un resplandor rojo abajo, con el modelo anterior y el siguiente a los lados. Desliza para cambiar."></canvas>
 
 <!-- ===== NOMBRE Y CONTROLES DEL MODELO ===== -->
 <h1 id="nombre" aria-live="polite"><span id="marca">Mitsubishi</span> <span id="titulo"></span></h1>
@@ -90,8 +99,7 @@ const [THREE, { GLTFLoader }, { MeshoptDecoder }, { HDRLoader }] =
 /* ===== AJUSTES: lo que probablemente quieras cambiar ===== */
 const AJUSTES = {
   metal: 0x4a4d52,        // gris oscuro del metal
-  luz: 0xffffff,          // color de la luz
-  intensidad: 1,          // 0 = apagada, 1 = suave, 2 = fuerte
+  luzRoja: 0xe10018,      // reflejo rojo que reciben los autos desde abajo
   radioCuerpo: 2.1,       // cilindro grande
   radioCuello: 1.22,      // cilindro chico
   // alto: cuánto sobresale el cilindro chico (menos = más plana)
@@ -195,20 +203,6 @@ function perfilRedondeado(puntos) {
   return salida;
 }
 
-const discos = [], luces = [], halos = [];
-const texturaHalo = (() => {
-  const c = document.createElement('canvas');
-  c.width = c.height = 256;
-  const g = c.getContext('2d');
-  const d = g.createRadialGradient(128, 128, 0, 128, 128, 128);
-  for (const [p, a] of [[0, 0.5], [0.45, 0.3], [0.65, 0.12], [0.85, 0.03], [1, 0]]) d.addColorStop(p, `rgba(255,255,255,${a})`);
-  g.fillStyle = d;
-  g.fillRect(0, 0, 256, 256);
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  return t;
-})();
-
 function crearBase(h) {
   const { radioCuerpo: R, radioCuello: r } = AJUSTES;
   const base = new THREE.Group();
@@ -218,7 +212,7 @@ function crearBase(h) {
     [r, 0, 0.05],                     // unión del hombro con el cuello
     [r, h, 0.045],                    // cuello y canto de arriba
     [r - 0.11, h, 0.025],             // labio
-    [r - 0.11, h - 0.12],             // interior, donde va la luz
+    [r - 0.11, h - 0.12],             // borde interior de la tapa
   ]);
   const geo = new THREE.LatheGeometry(puntos, 512);
   // Las rayitas se reparten según la distancia real a lo largo del perfil.
@@ -228,44 +222,11 @@ function crearBase(h) {
   for (let i = 0; i < uv.count; i++) uv.setY(i, largo[i % puntos.length] / 3);
   base.add(new THREE.Mesh(geo, metal));
 
-  // Disco difusor que emite la luz blanca.
-  const disco = new THREE.Mesh(
-    new THREE.CircleGeometry(r - 0.1, 128),
-    new THREE.ShaderMaterial({
-      uniforms: { color: { value: new THREE.Color(AJUSTES.luz) }, fuerza: { value: 0 }, radio: { value: r - 0.1 } },
-      vertexShader: `varying vec2 p; void main(){ p = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
-      fragmentShader: `
-        uniform vec3 color; uniform float fuerza, radio; varying vec2 p;
-        void main(){
-          float d = length(p) / radio;
-          float borde = smoothstep(0.80, 0.97, d);              // aro un poco más brillante
-          float brillo = mix(0.42, 0.34, d * d) + borde * 0.55;
-          gl_FragColor = vec4(color * brillo * fuerza, 1.0);
-          #include <tonemapping_fragment>
-          #include <colorspace_fragment>
-        }`,
-    })
-  );
-  disco.rotation.x = -Math.PI / 2;
-  disco.position.y = h - 0.07;
-  base.add(disco);
-  discos.push(disco);
-
-  // Halo suave alrededor del disco.
-  const halo = new THREE.Sprite(new THREE.SpriteMaterial({
-    map: texturaHalo, color: AJUSTES.luz, blending: THREE.AdditiveBlending,
-    transparent: true, opacity: 0, depthTest: false, depthWrite: false,
-  }));
-  halo.scale.set(r * 4.2, r * 1.9, 1);
-  halo.position.y = h;
-  base.add(halo);
-  halos.push(halo);
-
-  // Luz real que baña la base de enfrente.
-  const luz = new THREE.PointLight(AJUSTES.luz, 0, 0, 1.6);
-  luz.position.y = h + 0.55;
-  base.add(luz);
-  luces.push(luz);
+  // Tapa de metal, sin luz.
+  const tapa = new THREE.Mesh(new THREE.CircleGeometry(r - 0.1, 128), metal);
+  tapa.rotation.x = -Math.PI / 2;
+  tapa.position.y = h - 0.07;
+  base.add(tapa);
   return base;
 }
 
@@ -294,12 +255,10 @@ const MODELOS = [
 
 // Los autos van en su propia escena, con un estudio fotográfico como reflejo (HDRI de Poly Haven, CC0).
 const escenaAutos = new THREE.Scene();
-// La luz de las dos bases también toca a los autos.
-for (const [y, fuerza] of [[-2.6, 7], [2.6, 5]]) {
-  const l = new THREE.PointLight(AJUSTES.luz, fuerza * AJUSTES.intensidad, 0, 1.8);
-  l.position.set(0, y, 0);
-  escenaAutos.add(l);
-}
+// Reflejo rojo sobre los autos, desde abajo.
+const luzRoja = new THREE.PointLight(AJUSTES.luzRoja, 22, 0, 1.6);
+luzRoja.position.set(0, -3.2, 1.5);
+escenaAutos.add(luzRoja);
 
 const estudio = new Promise((listo) => {
   const usar = (hdr) => {
@@ -440,13 +399,6 @@ function acomodar(t, quieto) {
 }
 
 /* ===== Dibujar ===== */
-function ponerLuz(k) {
-  const f = AJUSTES.intensidad * k;
-  discos.forEach((d) => { d.material.uniforms.fuerza.value = f; });
-  halos.forEach((h) => { h.material.opacity = 0.42 * f; });
-  luces.forEach((l) => { l.intensity = 1.2 * f; });
-}
-// Se dibuja directo en la pantalla, sin efectos intermedios que fallan en algunos celulares.
 const fondo = document.getElementById('fondo');
 const pincel = fondo.getContext('2d');
 // Las bases no se mueven: se dibujan una sola vez y se guardan como imagen de fondo.
@@ -479,9 +431,8 @@ function ajustarTamano() {
 }
 addEventListener('resize', ajustarTamano);
 
-// La luz se enciende suavemente y el auto flota.
+// Los autos flotan.
 const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
-ponerLuz(1);
 ajustarTamano();
 elegir(0);
 
@@ -500,7 +451,7 @@ renderer.setAnimationLoop((ahora) => {
   vista = quieto ? objetivo : vista + (objetivo - vista) * (1 - Math.exp(-dt * 9));
   acomodar(t, quieto);
   dibujar();
-  // window.__listo avisa que ya están los autos y la luz encendió (sirve para pruebas).
+  // window.__listo avisa que ya están los autos y ya pasó el arranque (sirve para pruebas).
   if (estado.textContent === '' && t > 1.5) window.__listo = true;
 });
 </script>
