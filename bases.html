@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Modelos Mitsubishi en 3D</title>
-<meta name="claude:search" content="Visor 3D de modelos Mitsubishi: un auto flota girando entre dos bases de metal gris oscuro que emiten luz blanca, sobre fondo negro. Se cambia de modelo con las flechas y se gira arrastrando. Incluye L200, Mirage G4, Outlander y Xpander.">
+<meta name="claude:search" content="Visor 3D de modelos Mitsubishi: un auto flota girando entre dos bases de metal gris oscuro que emiten luz blanca, sobre fondo negro. El anterior y el siguiente se ven oscuros a los lados; se cambia deslizando o con las flechas. Incluye L200, Mirage G4, Outlander y Xpander.">
 <meta name="theme-color" content="#000000">
 <style>
   :root { color-scheme: dark; }
@@ -14,8 +14,7 @@
 
   #escena { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
 
-  #escena { touch-action: none; cursor: grab; }
-  #escena:active { cursor: grabbing; }
+  #escena { touch-action: none; }
 
   /* Nombre grande arriba, flechas a los lados del auto y puntos abajo. */
   #nombre {
@@ -38,32 +37,19 @@
   .flecha:hover { background: #1c1e22; }
   .flecha:active { scale: 0.95; }
   button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
-  #pie { position: fixed; inset: auto 16px 27%; text-align: center; }
-  #puntos { display: flex; justify-content: center; flex-wrap: wrap; }
-  /* La franja no debe tapar las flechas: solo los puntos reciben toques. */
-  #pie { pointer-events: none; }
-  #puntos button { pointer-events: auto; }
-  @media (max-aspect-ratio: 4/5) { #pie { padding-inline: 44px; } }
-  #puntos button { width: 24px; height: 32px; padding: 0; border: 0; background: none; cursor: pointer; }
-  #puntos button::after {
-    content: ''; display: block; width: 8px; height: 8px; margin: auto;
-    border-radius: 50%; background: #45484f;
-  }
-  #puntos button[aria-current="true"]::after { background: #fff; box-shadow: 0 0 10px #fff; }
-  #estado { display: block; min-height: 1.5em; font-size: 13px; color: #9aa0a8; }
-  /* En celular vertical las flechas bajan para no tapar el auto. */
-  /* En pantallas anchas los puntos van en una esquina, lejos del auto. */
+  #estado { position: fixed; inset: auto 16px 24%; text-align: center; font-size: 13px; color: #9aa0a8; pointer-events: none; }
+
+  /* En pantallas anchas el nombre va en la esquina de abajo, sin tapar las bases. */
   @media (min-aspect-ratio: 4/5) {
-    /* Nombre y puntos en la esquina de abajo, sin tapar las bases. */
-    #nombre { inset: auto auto 92px 24px; width: 27vw; text-align: left; }
+    #nombre { inset: auto auto 24px 24px; width: 27vw; text-align: left; }
     #titulo { font-size: clamp(22px, min(4.6vw, 8vh), 64px); }
-    #pie { inset: auto auto 16px 18px; width: min(170px, 24vw); text-align: left; }
-    #puntos { justify-content: flex-start; }
+    #estado { inset: auto 24px 16px auto; }
   }
+  /* En celular vertical las flechas bajan para no tapar el auto. */
   @media (max-aspect-ratio: 4/5) {
     .flecha { top: auto; bottom: 27%; translate: none; width: 44px; height: 44px; }
-    #antes { left: 8px; }
-    #despues { right: 8px; }
+    #antes { left: 24px; }
+    #despues { right: 24px; }
   }
 
   #aviso { position: fixed; inset: auto 16px 24px; margin: 0; text-align: center; }
@@ -77,16 +63,13 @@
 </head>
 <body>
 
-<canvas id="escena" role="img" aria-label="Auto Mitsubishi en 3D flotando entre dos bases de metal que emiten luz blanca. Arrastra para girarlo."></canvas>
+<canvas id="escena" role="img" aria-label="Auto Mitsubishi en 3D flotando entre dos bases de metal que emiten luz blanca, con el modelo anterior y el siguiente a los lados. Desliza para cambiar."></canvas>
 
 <!-- ===== NOMBRE Y CONTROLES DEL MODELO ===== -->
 <h1 id="nombre" aria-live="polite"><span id="marca">Mitsubishi</span> <span id="titulo"></span></h1>
 <button type="button" class="flecha" id="antes" aria-label="Modelo anterior">&#8249;</button>
 <button type="button" class="flecha" id="despues" aria-label="Modelo siguiente">&#8250;</button>
-<div id="pie">
-  <nav id="puntos" aria-label="Elegir modelo"></nav>
-  <span id="estado">Cargando…</span>
-</div>
+<span id="estado" aria-live="polite">Cargando…</span>
 
 <p id="aviso" hidden>No se pudo cargar la escena 3D. Revisa tu conexión o prueba con otro navegador.</p>
 
@@ -95,11 +78,12 @@
   const mostrarAviso = () => { document.getElementById('aviso').hidden = false; };
 </script>
 <script type="module" onerror="mostrarAviso()">
-const [THREE, { GLTFLoader }, { MeshoptDecoder }] =
+const [THREE, { GLTFLoader }, { MeshoptDecoder }, { HDRLoader }] =
   await Promise.all([
     import('three'),
     import('three/addons/loaders/GLTFLoader.js'),
     import('three/addons/libs/meshopt_decoder.module.js'),
+    import('three/addons/loaders/HDRLoader.js'),
   ]).catch((e) => { mostrarAviso(); throw e; });
 
 /* ===== AJUSTES: lo que probablemente quieras cambiar ===== */
@@ -306,136 +290,148 @@ const MODELOS = [
   ['xpander-2026', 'Xpander 2026'],
 ];
 
-// Luces de estudio propias para la pintura y los cristales (más claras que las de las bases).
-function estudioAutos() {
-  const estudio = new THREE.Scene();
-  estudio.background = new THREE.Color().setScalar(0.16);
-  const panel = (x, y, z, ancho, alto, fuerza) => {
-    const m = new THREE.Mesh(
-      new THREE.PlaneGeometry(ancho, alto),
-      new THREE.MeshBasicMaterial({ color: new THREE.Color().setScalar(fuerza), side: THREE.DoubleSide })
-    );
-    m.position.set(x, y, z);
-    m.lookAt(0, 0, 0);
-    estudio.add(m);
-  };
-  panel(0, 10, 0, 16, 10, 2.6);    // techo
-  panel(-10, 2, 4, 6, 8, 2);       // izquierda
-  panel(10, 1, 1, 3, 12, 2.4);     // derecha
-  panel(2, 2, 11, 12, 3, 1.1);     // frente
-  panel(0, 3, -11, 18, 1.5, 2);    // contraluz
-  panel(0, -10, 0, 12, 12, 0.35);  // rebote de abajo
-  const pmrem = new THREE.PMREMGenerator(renderer);
-  const textura = pmrem.fromScene(estudio, 0.03).texture;
-  pmrem.dispose();
-  return textura;
-}
-const reflejosAutos = estudioAutos();
-
-// Los autos van en su propia escena para que el resplandor de las bases no los difumine.
+// Los autos van en su propia escena, con un estudio fotográfico como reflejo (HDRI de Poly Haven, CC0).
 const escenaAutos = new THREE.Scene();
-escenaAutos.environment = reflejosAutos;
-const flotar = new THREE.Group();   // sube y baja
-const girar = new THREE.Group();    // da vueltas
-girar.rotation.y = -0.75;           // vista de tres cuartos
-flotar.add(girar);
-escenaAutos.add(flotar);
-// La luz de las dos bases también toca al auto.
-for (const [y, fuerza] of [[-3.2, 9], [3.2, 6]]) {
+// La luz de las dos bases también toca a los autos.
+for (const [y, fuerza] of [[-2.6, 7], [2.6, 5]]) {
   const l = new THREE.PointLight(AJUSTES.luz, fuerza * AJUSTES.intensidad, 0, 1.8);
   l.position.set(0, y, 0);
   escenaAutos.add(l);
 }
 
-const cargador = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-const guardados = new Map();        // solo se conservan los últimos, para no llenar la memoria
-let actual = 0;
+const estudio = new Promise((listo) => {
+  const usar = (hdr) => {
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    const textura = hdr ? pmrem.fromEquirectangular(hdr).texture : scene.environment;
+    pmrem.dispose();
+    hdr?.dispose();
+    listo(textura);
+  };
+  new HDRLoader().load('modelos/estudio.hdr', usar, undefined, () => usar(null));
+});
 
-function liberar(objeto) {
-  objeto.traverse((o) => {
+const cargador = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+const autos = new Map();            // índice -> { grupo, materiales, promesa }
+const N = MODELOS.length;
+let objetivo = 0;                   // modelo elegido (sigue contando al dar la vuelta)
+let vista = 0;                      // posición del carrusel, que se desliza hacia el elegido
+const indice = (i) => ((i % N) + N) % N;
+// Distancia de cada auto al centro: -1 anterior, 0 actual, 1 siguiente.
+const distancia = (i) => indice(i - vista + N / 2) - N / 2;
+
+const titulo = document.getElementById('titulo');
+const estado = document.getElementById('estado');
+
+function liberar({ grupo }) {
+  if (!grupo) return;
+  escenaAutos.remove(grupo);
+  grupo.traverse((o) => {
     if (!o.isMesh) return;
     o.geometry.dispose();
     for (const m of [o.material].flat()) {
-      for (const v of Object.values(m)) if (v?.isTexture) v.dispose();
+      for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap']) m[k]?.dispose();
       m.dispose();
     }
   });
 }
 
-function traer(i, alAvanzar) {
-  if (!guardados.has(i)) {
-    const promesa = cargador.loadAsync(`modelos/${MODELOS[i][0]}.glb`, alAvanzar).then(({ scene: auto }) => {
-      const caja = new THREE.Box3().setFromObject(auto);
-      auto.position.sub(caja.getCenter(new THREE.Vector3()));   // centrado para girar sobre su eje
-      return auto;
-    });
-    promesa.catch(() => guardados.delete(i));
-    guardados.set(i, promesa);
-  }
-  return guardados.get(i);
-}
-
-const titulo = document.getElementById('titulo');
-const estado = document.getElementById('estado');
-let aparecio = 0;                   // momento en que entró el auto actual
-
-async function mostrar(i) {
-  actual = (i + MODELOS.length) % MODELOS.length;
-  const pedido = actual;
-  titulo.textContent = MODELOS[pedido][1];
-  [...puntos.children].forEach((p, k) => p.setAttribute('aria-current', k === pedido));
-  estado.textContent = 'Cargando…';
-  try {
-    const auto = await traer(pedido, (e) => {
-      if (pedido === actual && e.total) estado.textContent = `Cargando ${Math.round(100 * e.loaded / e.total)} %`;
-    });
-    if (pedido !== actual) return;  // ya se eligió otro
-    girar.clear();
-    girar.add(auto);
-    aparecio = performance.now();
-    estado.textContent = `${pedido + 1} de ${MODELOS.length}`;
-    // El recién usado pasa al final de la lista; se borran los más viejos.
-    const p = guardados.get(pedido);
-    guardados.delete(pedido);
-    guardados.set(pedido, p);
-    while (guardados.size > 3) {
-      const [viejo, promesa] = guardados.entries().next().value;
-      guardados.delete(viejo);
-      promesa.then(liberar, () => {});
+function traer(i) {
+  if (autos.has(i)) return autos.get(i);
+  const auto = { grupo: null, materiales: [] };
+  autos.set(i, auto);
+  auto.promesa = Promise.all([cargador.loadAsync(`modelos/${MODELOS[i][0]}.glb`), estudio]).then(([{ scene: modelo }, reflejo]) => {
+    if (autos.get(i) !== auto) return;
+    const caja = new THREE.Box3().setFromObject(modelo);
+    modelo.position.sub(caja.getCenter(new THREE.Vector3()));
+    const vistos = new Set();
+    modelo.traverse((o) => { if (o.isMesh) [o.material].flat().forEach((m) => vistos.add(m)); });
+    for (const m of vistos) {
+      m.envMap = reflejo;
+      auto.materiales.push({ m, color: m.color.clone(), emisivo: m.emissiveIntensity ?? 0 });
     }
-    traer((pedido + 1) % MODELOS.length).catch(() => {});   // adelanta el siguiente
-  } catch (e) {
+    const giro = new THREE.Group(); // gira sobre el centro del auto
+    giro.rotation.y = -0.75;        // vista de tres cuartos, fija
+    giro.add(modelo);
+    auto.grupo = new THREE.Group();
+    auto.grupo.add(giro);
+    escenaAutos.add(auto.grupo);
+  });
+  auto.promesa.catch((e) => {
     console.warn(e);
-    if (pedido === actual) estado.textContent = 'No se pudo cargar este modelo';
-  }
+    autos.delete(i);
+    if (i === indice(objetivo)) estado.textContent = 'No se pudo cargar este modelo';
+  });
+  return auto;
 }
 
-const puntos = document.getElementById('puntos');
-MODELOS.forEach(([, nombre], i) => {
-  const b = document.createElement('button');
-  b.type = 'button';
-  b.setAttribute('aria-label', `Mitsubishi ${nombre}`);
-  b.addEventListener('click', () => mostrar(i));
-  puntos.append(b);
-});
-document.getElementById('antes').addEventListener('click', () => mostrar(actual - 1));
-document.getElementById('despues').addEventListener('click', () => mostrar(actual + 1));
-addEventListener('keydown', (e) => {
-  if (e.key === 'ArrowLeft') mostrar(actual - 1);
-  if (e.key === 'ArrowRight') mostrar(actual + 1);
-});
+function elegir(paso) {
+  objetivo += paso;
+  const i = indice(objetivo);
+  titulo.textContent = MODELOS[i][1];
+  estado.textContent = 'Cargando…';
+  const cerca = [0, 1, -1].map((d) => indice(i + d));
+  // Solo se conservan el actual y sus vecinos, para no llenar la memoria del celular.
+  for (const [k, auto] of autos) {
+    if (!cerca.includes(k) && Math.abs(distancia(k)) > 2) { liberar(auto); autos.delete(k); }
+  }
+  Promise.all(cerca.map((k) => traer(k).promesa)).then(() => {
+    if (indice(objetivo) === i) estado.textContent = '';
+  }, () => {});
+}
 
-// Arrastrar para girar.
-const lienzo = renderer.domElement;
-let ultimoX = null, impulso = 0;
-lienzo.addEventListener('pointerdown', (e) => { ultimoX = e.clientX; impulso = 0; lienzo.setPointerCapture(e.pointerId); });
-lienzo.addEventListener('pointermove', (e) => {
-  if (ultimoX === null) return;
-  impulso = (e.clientX - ultimoX) * 0.008;
-  girar.rotation.y += impulso;
-  ultimoX = e.clientX;
+document.getElementById('antes').addEventListener('click', () => elegir(-1));
+document.getElementById('despues').addEventListener('click', () => elegir(1));
+addEventListener('keydown', (e) => {
+  if (e.key === 'ArrowLeft') elegir(-1);
+  if (e.key === 'ArrowRight') elegir(1);
 });
-for (const fin of ['pointerup', 'pointercancel']) lienzo.addEventListener(fin, () => { ultimoX = null; });
+// Deslizar el dedo o tocar un auto de los lados cambia de modelo. El modelo no se puede girar.
+const lienzo = renderer.domElement;
+let inicioX = null;
+lienzo.addEventListener('pointerdown', (e) => { inicioX = e.clientX; });
+lienzo.addEventListener('pointercancel', () => { inicioX = null; });
+lienzo.addEventListener('pointerup', (e) => {
+  if (inicioX === null) return;
+  const dx = e.clientX - inicioX;
+  inicioX = null;
+  const enMedio = e.clientY > innerHeight * 0.3 && e.clientY < innerHeight * 0.7;
+  if (Math.abs(dx) > 40) elegir(dx < 0 ? 1 : -1);
+  else if (enMedio && e.clientX < innerWidth * 0.22) elegir(-1);
+  else if (enMedio && e.clientX > innerWidth * 0.78) elegir(1);
+});
+let rueda = 0;
+addEventListener('wheel', (e) => {
+  const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+  if (Math.abs(delta) < 10 || performance.now() - rueda < 450) return;
+  rueda = performance.now();
+  elegir(delta > 0 ? 1 : -1);
+}, { passive: true });
+
+function acomodar(t, quieto) {
+  const mitad = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.position.z * camera.aspect;
+  const vertical = camera.aspect < 0.8;
+  const escala = vertical ? (mitad * 2) / 6.1 : Math.min(1.6, (mitad * 2) / 5.15);
+  const lado = vertical ? mitad * 1.08 : Math.min(mitad * 0.86, escala * 5.6);
+  const fondo = 4;
+  for (const [i, auto] of autos) {
+    if (!auto.grupo) continue;
+    const d = distancia(i), a = Math.abs(d), c = Math.min(a, 1);
+    auto.grupo.visible = a < 1.6;
+    auto.grupo.position.set(
+      THREE.MathUtils.clamp(d, -2, 2) * lado,
+      quieto ? 0 : Math.sin(t * 1.15 + i * 1.7) * 0.2 * (1 - c * 0.5),
+      -c * fondo
+    );
+    auto.grupo.rotation.x = vertical ? 0.2 : 0.13;
+    auto.grupo.scale.setScalar(escala * (1 - c * 0.12));
+    const brillo = 1 - c * 0.84;    // los de los lados quedan oscuros
+    for (const { m, color, emisivo } of auto.materiales) {
+      m.color.copy(color).multiplyScalar(brillo);
+      m.envMapIntensity = brillo;
+      if (m.emissive) m.emissiveIntensity = emisivo * brillo;
+    }
+  }
+}
 
 /* ===== Dibujar ===== */
 function ponerLuz(k) {
@@ -463,9 +459,6 @@ function ajustarTamano() {
   const s = Math.min(1.35, (mitad * 0.92) / (AJUSTES.radioCuerpo * 1.03));
   baseAbajo.scale.set(s, 1, s);
   baseArriba.scale.set(s, 1, s);
-  // El auto ocupa casi todo el ancho en celular y no crece de más en pantallas grandes.
-  flotar.userData.escala = Math.min(1.6, (mitad * 2) / 5.15);
-  flotar.rotation.x = camera.aspect < 0.8 ? 0.2 : 0.13;   // en vertical se ve más desde arriba
   dibujar();
 }
 addEventListener('resize', ajustarTamano);
@@ -473,7 +466,7 @@ addEventListener('resize', ajustarTamano);
 // La luz se enciende suavemente y el auto flota.
 const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
 ajustarTamano();
-mostrar(0);
+elegir(0);
 
 const inicio = performance.now();
 let antes = inicio;
@@ -482,18 +475,11 @@ renderer.setAnimationLoop((ahora) => {
   antes = ahora;
   const t = (ahora - inicio) / 1000;
   ponerLuz(quieto ? 1 : 1 - (1 - Math.min(1, t / 1.4)) ** 3);
-
-  const entrada = quieto ? 1 : 1 - (1 - Math.min(1, Math.max(0, (ahora - aparecio) / 500))) ** 3;
-  flotar.scale.setScalar(flotar.userData.escala * (0.92 + 0.08 * entrada));
-  flotar.position.y = quieto ? 0 : Math.sin(t * 1.15) * 0.22;
-  flotar.rotation.z = quieto ? 0 : Math.sin(t * 0.8) * 0.018;
-  if (ultimoX === null) {
-    girar.rotation.y += impulso + (quieto ? 0 : dt * 0.28);
-    impulso *= 0.93;
-  }
+  vista = quieto ? objetivo : vista + (objetivo - vista) * (1 - Math.exp(-dt * 9));
+  acomodar(t, quieto);
   dibujar();
-  // window.__listo avisa que ya hay un auto y la luz encendió (sirve para capturas y pruebas).
-  if (girar.children.length && t > 1.5) window.__listo = true;
+  // window.__listo avisa que ya están los autos y la luz encendió (sirve para pruebas).
+  if (estado.textContent === '' && t > 1.5) window.__listo = true;
 });
 </script>
 </body>
