@@ -27,7 +27,7 @@
 
   /* Nombre grande arriba, flechas a los lados del auto y puntos abajo. */
   #nombre {
-    position: fixed; inset: 27.5% 16px auto; margin: 0; text-align: center; pointer-events: none;
+    position: fixed; inset: 36% 16px auto; margin: 0; text-align: center; pointer-events: none;
   }
   #marca { display: block; font-size: clamp(14px, 2.4vh, 20px); color: #9aa0a8; }
   #titulo {
@@ -301,6 +301,7 @@ function traer(i) {
     if (autos.get(i) !== auto) return;
     const caja = new THREE.Box3().setFromObject(modelo);
     modelo.position.sub(caja.getCenter(new THREE.Vector3()));
+    auto.alto = caja.max.y - caja.min.y;
     const vistos = new Set();
     modelo.traverse((o) => { if (o.isMesh) [o.material].flat().forEach((m) => vistos.add(m)); });
     for (const m of vistos) {
@@ -356,7 +357,7 @@ lienzo.addEventListener('pointerup', (e) => {
   if (inicioX === null) return;
   const dx = e.clientX - inicioX;
   inicioX = null;
-  const enMedio = e.clientY > innerHeight * 0.3 && e.clientY < innerHeight * 0.7;
+  const enMedio = e.clientY > innerHeight * 0.4 && e.clientY < innerHeight * 0.8;
   if (Math.abs(dx) > 40) elegir(dx < 0 ? 1 : -1);
   else if (enMedio && e.clientX < innerWidth * 0.22) elegir(-1);
   else if (enMedio && e.clientX > innerWidth * 0.78) elegir(1);
@@ -369,6 +370,42 @@ addEventListener('wheel', (e) => {
   elegir(delta > 0 ? 1 : -1);
 }, { passive: true });
 
+/* ===== Levitación: un brillo sobre la base de abajo y aros que suben hasta el auto ===== */
+const techoBase = -AJUSTES.abajo.distancia + AJUSTES.abajo.alto;   // tapa de la base de abajo
+const HUECO = 1.4;                                               // aire entre la tapa y las llantas
+function efecto(geometria, textura) {
+  const m = new THREE.Mesh(geometria, new THREE.MeshBasicMaterial({
+    color: 0xff1a2e, map: textura ?? null, transparent: true, depthWrite: false,
+  }));
+  m.rotation.x = -Math.PI / 2 + 0.08;          // igual de inclinado que la base
+  escenaAutos.add(m);
+  return m;
+}
+const degradado = document.createElement('canvas');
+degradado.width = degradado.height = 128;
+const tinta = degradado.getContext('2d');
+const centro = tinta.createRadialGradient(64, 64, 0, 64, 64, 64);
+centro.addColorStop(0, 'rgba(255,255,255,1)');
+centro.addColorStop(0.5, 'rgba(255,255,255,0.45)');
+centro.addColorStop(1, 'rgba(255,255,255,0)');
+tinta.fillStyle = centro;
+tinta.fillRect(0, 0, 128, 128);
+const brilloBase = efecto(new THREE.PlaneGeometry(2, 2), new THREE.CanvasTexture(degradado));
+const aros = [0, 1, 2].map(() => efecto(new THREE.RingGeometry(0.965, 1, 128)));
+
+function levitar(t, quieto) {
+  const radio = AJUSTES.radioCuerpo * baseAbajo.scale.x;
+  brilloBase.position.y = techoBase + 0.02;
+  brilloBase.scale.setScalar(radio * 0.95);
+  brilloBase.material.opacity = 0.55 + (quieto ? 0 : Math.sin(t * 1.2) * 0.1);
+  aros.forEach((aro, k) => {
+    const p = ((quieto ? 0 : t * 0.22) + k / aros.length) % 1;   // 0 en la tapa, 1 en el auto
+    aro.position.y = techoBase + 0.04 + p * HUECO;
+    aro.scale.setScalar(radio * (0.9 - p * 0.3));
+    aro.material.opacity = Math.sin(p * Math.PI) * 0.6;
+  });
+}
+
 function acomodar(t, quieto) {
   const mitad = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.position.z * camera.aspect;
   const vertical = camera.aspect < 0.8;
@@ -379,9 +416,11 @@ function acomodar(t, quieto) {
     if (!auto.grupo) continue;
     const d = distancia(i), a = Math.abs(d), c = Math.min(a, 1);
     auto.grupo.visible = a < 1.6;
+    // Todos flotan a la altura de la base; los de atrás se compensan por la perspectiva.
+    const y = (techoBase + HUECO + auto.alto * escala / 2) * (1 + c * fondo / camera.position.z);
     auto.grupo.position.set(
       THREE.MathUtils.clamp(d, -2, 2) * lado,
-      quieto ? 0 : Math.sin(t * 0.6 + i * 1.7) * 0.08 * (1 - c * 0.5),
+      y + (quieto ? 0 : Math.sin(t * 0.6 + i * 1.7) * 0.08 * (1 - c * 0.5)),
       -c * fondo
     );
     auto.grupo.rotation.x = vertical ? 0.2 : 0.13;
@@ -447,6 +486,7 @@ renderer.setAnimationLoop((ahora) => {
   }
   vista = quieto ? objetivo : vista + (objetivo - vista) * (1 - Math.exp(-dt * 9));
   acomodar(t, quieto);
+  levitar(t, quieto);
   dibujar();
   // window.__listo avisa que ya están los autos y ya pasó el arranque (sirve para pruebas).
   if (estado.textContent === '' && t > 1.5) window.__listo = true;
