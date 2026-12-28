@@ -26,14 +26,8 @@
   }
 
   /* Nombre grande arriba, flechas a los lados del auto y puntos abajo. */
-  #nombre {
-    position: fixed; inset: 36% 16px auto; margin: 0; text-align: center; pointer-events: none;
-  }
-  #marca { display: block; font-size: clamp(14px, 2.4vh, 20px); color: #9aa0a8; }
-  #titulo {
-    display: block; font-weight: 800; line-height: 1.05; text-wrap: balance;
-    font-size: clamp(26px, min(10vw, 8.5vh), 84px);
-  }
+  /* El nombre del modelo no se muestra; queda solo para lectores de pantalla. */
+  #nombre { position: fixed; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .flecha {
     position: fixed; top: 50%; translate: 0 -50%;
     width: 52px; height: 52px; border-radius: 50%;
@@ -48,10 +42,7 @@
   button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
   #estado { position: fixed; inset: auto 16px 24%; text-align: center; font-size: 13px; color: #9aa0a8; pointer-events: none; }
 
-  /* En pantallas anchas el nombre va en la esquina de abajo, sin tapar las bases. */
   @media (min-aspect-ratio: 4/5) {
-    #nombre { inset: auto auto 24px 24px; width: 27vw; text-align: left; }
-    #titulo { font-size: clamp(22px, min(4.6vw, 8vh), 64px); }
     #estado { inset: auto 24px 16px auto; }
   }
   /* En celular vertical las flechas bajan para no tapar el auto. */
