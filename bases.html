@@ -17,7 +17,7 @@
   /* Hueco libre entre las dos bases. Todo lo que pongas dentro queda centrado. */
   #centro {
     position: fixed;
-    inset: 31% 0;
+    inset: 23% 0;
     display: grid;
     place-items: center;
     padding-inline: 16px;
@@ -65,8 +65,8 @@ const AJUSTES = {
   intensidad: 1,          // 0 = apagada, 1 = suave, 2 = fuerte
   radioCuerpo: 2.1,       // cilindro grande
   radioCuello: 1.22,      // cilindro chico
-  altoCuello: 1.38,
-  separacion: 2.45,       // del centro de la pantalla a la cara de cada base
+  altoCuello: 0.46,
+  separacion: 3.5,        // del centro de la pantalla a la cara de cada base
 };
 
 /* ===== Escena y cámara ===== */
@@ -227,7 +227,7 @@ scene.add(centro3D);
 const objetivo = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 });
 const composer = new EffectComposer(renderer, objetivo);
 composer.addPass(new RenderPass(scene, camera));
-const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.42, 0.85, 0.5);
+const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.27, 0.8, 0.5);
 composer.addPass(bloom);
 composer.addPass(new OutputPass());
 // Un grano imperceptible evita escalones en el degradado sobre negro.
