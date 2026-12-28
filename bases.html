@@ -286,7 +286,7 @@ function liberar({ grupo, listo }) {
 }
 
 const POSE = -0.75, VUELTA = Math.PI * 2;
-// Solo gira el auto elegido: cada paso del carrusel (o la salida a solas) es una vuelta.
+// Solo gira el auto elegido, al quedarse solo o al regresar: una vuelta.
 // Al detenerse regresa a su pose. Arranca despacio y va ganando velocidad.
 function girar(auto, paso, dt) {
   auto.vueltas += paso * VUELTA;
@@ -355,29 +355,34 @@ addEventListener('keydown', (e) => {
   if (e.key === 'ArrowLeft') elegir(-1);
   if (e.key === 'ArrowRight') elegir(1);
 });
-// Deslizar el dedo cambia de auto en el mismo lugar: los autos no viajan de lado.
+// Arrastrar mueve el carrusel a voluntad; al soltar queda siempre centrado en un auto.
 // También se puede tocar un auto de los lados. El modelo no se puede girar.
 const lienzo = renderer.domElement;
 let arrastre = null;
+const irA = (n) => { if (n !== objetivo) elegir(n - objetivo); };
 lienzo.addEventListener('pointerdown', (e) => {
   if (arrastre || e.button !== 0) return;
   lienzo.setPointerCapture(e.pointerId);
-  arrastre = { id: e.pointerId, x: e.clientX, movido: false };
+  arrastre = { id: e.pointerId, x: e.clientX, vista, objetivo, movido: false };
 });
 lienzo.addEventListener('pointermove', (e) => {
   if (e.pointerId !== arrastre?.id) return;
   const dx = e.clientX - arrastre.x;
   if (Math.abs(dx) > 8) arrastre.movido = true;
+  if (!arrastre.movido || solo) return;
+  vista = arrastre.vista - dx / Math.min(innerWidth * 0.6, 620);   // lo que hay que arrastrar por auto
+  irA(Math.round(vista));
 });
 function soltar(e) {
   if (e.pointerId !== arrastre?.id) return;
-  const { x, movido } = arrastre;
+  const { x, objetivo: antesDe, movido } = arrastre;
   arrastre = null;
   const dx = e.clientX - x;
   if (solo) {                                  // un toque regresa al carrusel
     if (!movido && e.type === 'pointerup') mostrarSolo(false);
   } else if (movido) {
-    if (Math.abs(dx) > 40) elegir(dx < 0 ? 1 : -1);
+    // Un arrastre corto, pero claro, también pasa al auto de al lado.
+    irA(Math.round(vista) === antesDe && Math.abs(dx) > 40 ? antesDe - Math.sign(dx) : Math.round(vista));
   } else if (e.type === 'pointerup') {
     const k = autoEn(e.clientX, e.clientY);    // tocar un auto lo deja solo
     if (k === null) return;
@@ -553,8 +558,8 @@ renderer.setAnimationLoop((ahora) => {
     if (cuadros / ((ahora - marca) / 1000) < 40 && calidad > 1 && !document.hidden) { calidad = Math.max(1, calidad - 0.25); ajustarTamano(); }
     marca = ahora; cuadros = 0;
   }
-  const vistaAntes = vista, parteAntes = parte;
-  vista = objetivo;                              // el cambio es en el mismo lugar
+  const parteAntes = parte;
+  if (!arrastre) vista = quieto ? objetivo : vista + (objetivo - vista) * (1 - Math.exp(-dt * 3.5));
   const meta = solo ? 1 : 0;
   parte = quieto || Math.abs(meta - parte) < 0.002 ? meta : parte + (meta - parte) * (1 - Math.exp(-dt * 5));
   if (parte !== parteDibujada) {                 // la de arriba sale hacia arriba y la de abajo hacia abajo
@@ -565,7 +570,7 @@ renderer.setAnimationLoop((ahora) => {
     pintarBases();
   }
   if (!quieto) {
-    const paso = vista - vistaAntes + parte - parteAntes;
+    const paso = parte - parteAntes;                // solo gira al seleccionar, no al cambiar
     for (const [i, auto] of autos) girar(auto, i === indice(objetivo) ? paso : 0, dt);
   }
   acomodar(t, quieto);
