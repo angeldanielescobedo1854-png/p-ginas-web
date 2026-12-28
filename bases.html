@@ -15,12 +15,14 @@
   #escena, #fondo { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
 
   #escena { touch-action: none; }
-  /* Luz roja que sube desde abajo: cubre un tercio de la pantalla y se difumina. */
+  /* Luz roja que sube desde abajo y se difumina poco a poco. */
   #resplandor {
-    position: fixed; inset: auto 0 0; height: 44vh; height: 44svh; pointer-events: none;
+    position: fixed; inset: auto 0 0; height: 62vh; height: 62svh; pointer-events: none;
     background: linear-gradient(to top,
-      rgb(225 0 24 / .85) 0%, rgb(215 0 24 / .58) 22%, rgb(200 0 22 / .32) 45%,
-      rgb(190 0 20 / .13) 68%, rgb(180 0 20 / .035) 86%, rgb(180 0 20 / 0) 100%);
+      rgb(225 0 24 / .82) 0%, rgb(220 0 24 / .66) 10%, rgb(212 0 23 / .5) 21%,
+      rgb(205 0 22 / .36) 32%, rgb(198 0 22 / .25) 43%, rgb(192 0 21 / .16) 54%,
+      rgb(186 0 20 / .095) 65%, rgb(182 0 20 / .05) 76%, rgb(180 0 20 / .02) 87%,
+      rgb(180 0 20 / 0) 100%);
   }
 
   /* Nombre grande arriba, flechas a los lados del auto y puntos abajo. */
