@@ -442,17 +442,16 @@ function levitar(t, quieto) {
   brilloBase.position.y = techoBase + 0.02;
   brilloBase.scale.setScalar(radio * 0.95);
   brilloBase.material.opacity = 0.55 + (quieto ? 0 : Math.sin(t * 1.2) * 0.1);
-  brilloBase.position.z = baseAbajo.position.z;
+  brilloBase.position.x = baseAbajo.position.x;
   aros.forEach((aro, k) => {
     const p = ((quieto ? 0 : t * 0.22) + k / aros.length) % 1;   // 0 en la tapa, 1 en el auto
     aro.position.y = techoBase + 0.04 + p * HUECO;
     aro.scale.setScalar(radio * (0.9 - p * 0.3));
     aro.material.opacity = Math.sin(p * Math.PI) * 0.28;
-    aro.position.z = baseAbajo.position.z;
+    aro.position.x = baseAbajo.position.x;
   });
 }
 
-const ALEJAR = 9;    // cuánto se van al fondo las bases y los demás autos
 function acomodar(t, quieto) {
   const mitad = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.position.z * camera.aspect;
   const vertical = camera.aspect < 0.8;
@@ -470,22 +469,17 @@ function acomodar(t, quieto) {
     const d = distancia(i), a = Math.abs(d), c = Math.min(a, 1);
     const elegido = i === indice(objetivo);
     const q = elegido ? parte : 0;             // cuánto va hacia su lugar a solas
-    const lejos = elegido ? 0 : parte;         // los demás se van hacia el fondo
-    auto.grupo.visible = a < 1.6;
+    const lejos = elegido ? 0 : parte;         // los demás salen por los costados
+    auto.grupo.visible = a < 1.6 && lejos < 0.999;
     // Todos flotan a la altura de la base; los de atrás se compensan por la perspectiva.
     const y = (techoBase + HUECO + auto.alto * escala / 2) * (1 + c * fondo / camera.position.z);
     const flota = quieto ? 0 : Math.sin(t * 0.6 + i * 1.7) * 0.08 * (1 - c * 0.5);
-    const z = -c * fondo - lejos * ALEJAR;
-    const hondo = (camera.position.z - z) / (camera.position.z + c * fondo);   // compensa la perspectiva
-    // En computadora los demás se acomodan a la derecha, para no quedar detrás del elegido.
-    const aLaDerecha = (d < 0 ? 0.2 : 0.68) * mitad * (camera.position.z - z) / camera.position.z;
-    const x = THREE.MathUtils.clamp(d, -2, 2) * lado;
+    const costado = (d < 0 ? -1 : 1) * lejos * (mitad * 1.6 + 4);   // cada uno sale por su lado
     auto.grupo.position.set(
-      mezcla(vertical ? x * hondo : mezcla(x, aLaDerecha, lejos), soloX, q),
-      mezcla(y * hondo, soloY, q) + flota,
-      mezcla(z, 0, q)
+      mezcla(THREE.MathUtils.clamp(d, -2, 2) * lado + costado, soloX, q),
+      mezcla(y, soloY, q) + flota,
+      mezcla(-c * fondo, 0, q)
     );
-    // Al subir se inclina un poco más para seguir viéndose desde arriba.
     auto.grupo.rotation.x = (vertical ? 0.2 : 0.13) + q * Math.atan2(soloY, camera.position.z);
     auto.grupo.scale.setScalar(mezcla(escala * (1 - c * 0.12), soloEscala, q));
     const brillo = 1 - c * 0.84;    // los de los lados quedan oscuros
@@ -552,9 +546,12 @@ renderer.setAnimationLoop((ahora) => {
   if (!arrastre) vista = quieto ? objetivo : vista + (objetivo - vista) * (1 - Math.exp(-dt * 3.5));
   const meta = solo ? 1 : 0;
   parte = quieto || Math.abs(meta - parte) < 0.002 ? meta : parte + (meta - parte) * (1 - Math.exp(-dt * 5));
-  if (parte !== parteDibujada) {                 // las bases se alejan
+  if (parte !== parteDibujada) {                 // las bases salen por los costados
     parteDibujada = parte;
-    baseAbajo.position.z = baseArriba.position.z = -parte * ALEJAR;
+    const mitad = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.position.z * camera.aspect;
+    const salida = parte * (mitad * 1.3 + AJUSTES.radioCuerpo * baseAbajo.scale.x * 1.6);
+    baseArriba.position.x = -salida;           // la de arriba a la izquierda, la de abajo a la derecha
+    baseAbajo.position.x = salida;
     pintarBases();
   }
   acomodar(t, quieto);
