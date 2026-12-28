@@ -15,6 +15,7 @@
   #escena, #fondo { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
 
   #escena { touch-action: none; }
+  body.solo .flecha { display: none; }
   /* Luz roja que sube desde abajo y se difumina poco a poco. */
   #resplandor {
     position: fixed; inset: auto 0 0; height: 62vh; height: 62svh; pointer-events: none;
@@ -354,7 +355,7 @@ lienzo.addEventListener('pointermove', (e) => {
   if (e.pointerId !== arrastre?.id) return;
   const dx = e.clientX - arrastre.x;
   if (Math.abs(dx) > 8) arrastre.movido = true;
-  if (!arrastre.movido) return;
+  if (!arrastre.movido || solo) return;
   vista = arrastre.vista - dx / Math.min(innerWidth * 0.6, 620);   // lo que hay que arrastrar por auto
   irA(Math.round(vista));
 });
@@ -363,14 +364,46 @@ function soltar(e) {
   const { x, objetivo: antesDe, movido } = arrastre;
   arrastre = null;
   const dx = e.clientX - x;
-  if (movido) {
+  if (solo) {                                  // un toque regresa al carrusel
+    if (!movido && e.type === 'pointerup') mostrarSolo(false);
+  } else if (movido) {
     // Un arrastre corto, pero claro, también pasa al auto de al lado.
     irA(Math.round(vista) === antesDe && Math.abs(dx) > 40 ? antesDe - Math.sign(dx) : Math.round(vista));
-  } else if (e.type === 'pointerup' && e.clientY > innerHeight * 0.4 && e.clientY < innerHeight * 0.8) {
-    if (e.clientX < innerWidth * 0.22) elegir(-1);
-    else if (e.clientX > innerWidth * 0.78) elegir(1);
+  } else if (e.type === 'pointerup') {
+    const k = autoEn(e.clientX, e.clientY);    // tocar un auto lo deja solo
+    if (k === null) return;
+    irA(objetivo + Math.round(distancia(k)));
+    mostrarSolo(true);
   }
 }
+let solo = false;          // un auto a solas
+let parte = 0;             // avance de la transición: 0 carrusel, 1 auto solo
+function mostrarSolo(si) {
+  solo = si;
+  document.body.classList.toggle('solo', si);
+}
+// El auto que está bajo el dedo (si hay varios, el más cercano al centro).
+function autoEn(x, y) {
+  let elegido = null, mejor = 1;               // 0 = en su centro, 1 = en la orilla
+  const caja = new THREE.Box3(), punto = new THREE.Vector3();
+  for (const [k, auto] of autos) {
+    if (!auto.listo || !auto.grupo.visible) continue;
+    caja.setFromObject(auto.grupo);
+    let x1 = Infinity, x2 = -Infinity, y1 = Infinity, y2 = -Infinity;
+    for (let i = 0; i < 8; i++) {
+      punto.set(i & 1 ? caja.max.x : caja.min.x, i & 2 ? caja.max.y : caja.min.y, i & 4 ? caja.max.z : caja.min.z).project(camera);
+      const px = (punto.x + 1) / 2 * innerWidth, py = (1 - punto.y) / 2 * innerHeight;
+      x1 = Math.min(x1, px); x2 = Math.max(x2, px); y1 = Math.min(y1, py); y2 = Math.max(y2, py);
+    }
+    const lejos = Math.max(Math.abs(x - (x1 + x2) / 2) / ((x2 - x1) / 2), Math.abs(y - (y1 + y2) / 2) / ((y2 - y1) / 2));
+    if (lejos <= mejor) { mejor = lejos; elegido = k; }
+  }
+  return elegido;
+}
+addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') mostrarSolo(false);
+  if (e.key === 'Enter' && e.target === document.body) mostrarSolo(!solo);
+});
 lienzo.addEventListener('pointerup', soltar);
 lienzo.addEventListener('pointercancel', soltar);
 let rueda = 0;
@@ -408,12 +441,12 @@ function levitar(t, quieto) {
   const radio = AJUSTES.radioCuerpo * baseAbajo.scale.x;
   brilloBase.position.y = techoBase + 0.02;
   brilloBase.scale.setScalar(radio * 0.95);
-  brilloBase.material.opacity = 0.55 + (quieto ? 0 : Math.sin(t * 1.2) * 0.1);
+  brilloBase.material.opacity = (0.55 + (quieto ? 0 : Math.sin(t * 1.2) * 0.1)) * (1 - parte);
   aros.forEach((aro, k) => {
     const p = ((quieto ? 0 : t * 0.22) + k / aros.length) % 1;   // 0 en la tapa, 1 en el auto
     aro.position.y = techoBase + 0.04 + p * HUECO;
     aro.scale.setScalar(radio * (0.9 - p * 0.3));
-    aro.material.opacity = Math.sin(p * Math.PI) * 0.28;
+    aro.material.opacity = Math.sin(p * Math.PI) * 0.28 * (1 - parte);
   });
 }
 
@@ -423,19 +456,30 @@ function acomodar(t, quieto) {
   const escala = vertical ? (mitad * 2) / 6.1 : Math.min(1.6, (mitad * 2) / 5.15);
   const lado = vertical ? mitad * 1.08 : Math.min(mitad * 0.86, escala * 5.6);
   const fondo = 4;
+  // Auto a solas: arriba en celular, a la izquierda en computadora.
+  const medioAlto = mitad / camera.aspect;
+  const soloX = vertical ? 0 : -mitad * 0.5;
+  const soloY = vertical ? medioAlto * 0.56 : 0;
+  const soloEscala = vertical ? (mitad * 2) / 5.5 : Math.min(1.6, mitad / 7.2);
+  const mezcla = THREE.MathUtils.lerp;
   for (const [i, auto] of autos) {
     if (!auto.listo) continue;
     const d = distancia(i), a = Math.abs(d), c = Math.min(a, 1);
-    auto.grupo.visible = a < 1.6;
+    const elegido = i === indice(objetivo);
+    const q = elegido ? parte : 0;             // cuánto va hacia su lugar a solas
+    const resto = elegido ? 1 : 1 - parte;     // los demás se encogen hasta desaparecer
+    auto.grupo.visible = a < 1.6 && resto > 0.02;
     // Todos flotan a la altura de la base; los de atrás se compensan por la perspectiva.
     const y = (techoBase + HUECO + auto.alto * escala / 2) * (1 + c * fondo / camera.position.z);
+    const flota = quieto ? 0 : Math.sin(t * 0.6 + i * 1.7) * 0.08 * (1 - c * 0.5);
     auto.grupo.position.set(
-      THREE.MathUtils.clamp(d, -2, 2) * lado,
-      y + (quieto ? 0 : Math.sin(t * 0.6 + i * 1.7) * 0.08 * (1 - c * 0.5)),
-      -c * fondo
+      mezcla(THREE.MathUtils.clamp(d, -2, 2) * lado, soloX, q),
+      mezcla(y, soloY, q) + flota,
+      mezcla(-c * fondo, 0, q)
     );
-    auto.grupo.rotation.x = vertical ? 0.2 : 0.13;
-    auto.grupo.scale.setScalar(escala * (1 - c * 0.12));
+    // Al subir se inclina un poco más para seguir viéndose desde arriba.
+    auto.grupo.rotation.x = (vertical ? 0.2 : 0.13) + q * Math.atan2(soloY, camera.position.z);
+    auto.grupo.scale.setScalar(mezcla(escala * (1 - c * 0.12), soloEscala, q) * resto);
     const brillo = 1 - c * 0.84;    // los de los lados quedan oscuros
     for (const { m, color, emisivo } of auto.materiales) {
       m.color.copy(color).multiplyScalar(brillo);
@@ -496,6 +540,9 @@ renderer.setAnimationLoop((ahora) => {
     marca = ahora; cuadros = 0;
   }
   if (!arrastre) vista = quieto ? objetivo : vista + (objetivo - vista) * (1 - Math.exp(-dt * 3.5));
+  const meta = solo ? 1 : 0;
+  parte = quieto || Math.abs(meta - parte) < 0.002 ? meta : parte + (meta - parte) * (1 - Math.exp(-dt * 5));
+  fondo.style.opacity = 1 - parte;            // las bases se desvanecen
   acomodar(t, quieto);
   levitar(t, quieto);
   dibujar();
