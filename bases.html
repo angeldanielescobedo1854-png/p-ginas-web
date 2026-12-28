@@ -12,7 +12,7 @@
   html, body { margin: 0; height: 100%; background: #000; color: #e9ebee; overflow: hidden; }
   body { font: 16px/1.5 system-ui, sans-serif; }
 
-  #escena { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  #escena, #fondo { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
 
   #escena { touch-action: none; }
 
@@ -63,6 +63,7 @@
 </head>
 <body>
 
+<canvas id="fondo" aria-hidden="true"></canvas>
 <canvas id="escena" role="img" aria-label="Auto Mitsubishi en 3D flotando entre dos bases de metal que emiten luz blanca, con el modelo anterior y el siguiente a los lados. Desliza para cambiar."></canvas>
 
 <!-- ===== NOMBRE Y CONTROLES DEL MODELO ===== -->
@@ -102,13 +103,14 @@ const AJUSTES = {
 /* ===== Escena y cámara ===== */
 let renderer;
 try {
-  renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('escena'), antialias: true, powerPreference: 'high-performance' });
+  renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('escena'), antialias: true, alpha: true, powerPreference: 'high-performance' });
 } catch (e) { mostrarAviso(); throw e; }
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.autoClear = false;            // se dibujan dos escenas: las bases y el auto
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x000000);
+renderer.setClearColor(0x000000, 0);
 
 // La cámara mira justo al centro: por eso la base de arriba se ve desde abajo
 // y la de abajo se ve desde arriba, igual que en el dibujo.
@@ -339,7 +341,7 @@ function traer(i) {
   if (autos.has(i)) return autos.get(i);
   const auto = { grupo: null, materiales: [] };
   autos.set(i, auto);
-  auto.promesa = Promise.all([cargador.loadAsync(`modelos/${MODELOS[i][0]}.glb`), estudio]).then(([{ scene: modelo }, reflejo]) => {
+  auto.promesa = Promise.all([cargador.loadAsync(`modelos/${MODELOS[i][0]}.glb`), estudio]).then(async ([{ scene: modelo }, reflejo]) => {
     if (autos.get(i) !== auto) return;
     const caja = new THREE.Box3().setFromObject(modelo);
     modelo.position.sub(caja.getCenter(new THREE.Vector3()));
@@ -354,6 +356,8 @@ function traer(i) {
     giro.add(modelo);
     auto.grupo = new THREE.Group();
     auto.grupo.add(giro);
+    await renderer.compileAsync(auto.grupo, camera, escenaAutos);
+    if (autos.get(i) !== auto) return;
     escenaAutos.add(auto.grupo);
   });
   auto.promesa.catch((e) => {
@@ -375,7 +379,9 @@ function elegir(paso) {
     if (!cerca.includes(k) && Math.abs(distancia(k)) > 2) { liberar(auto); autos.delete(k); }
   }
   Promise.all(cerca.map((k) => traer(k).promesa)).then(() => {
-    if (indice(objetivo) === i) estado.textContent = '';
+    if (indice(objetivo) !== i) return;
+    estado.textContent = '';
+    for (const d of [2, -2]) traer(indice(i + d)).promesa.catch(() => {});
   }, () => {});
 }
 
@@ -441,16 +447,26 @@ function ponerLuz(k) {
   luces.forEach((l) => { l.intensity = 1.2 * f; });
 }
 // Se dibuja directo en la pantalla, sin efectos intermedios que fallan en algunos celulares.
-function dibujar() {
+const fondo = document.getElementById('fondo');
+const pincel = fondo.getContext('2d');
+// Las bases no se mueven: se dibujan una sola vez y se guardan como imagen de fondo.
+function dibujarBases() {
   renderer.clear();
   renderer.render(scene, camera);
-  renderer.clearDepth();
+  fondo.width = renderer.domElement.width;
+  fondo.height = renderer.domElement.height;
+  pincel.drawImage(renderer.domElement, 0, 0);
+  dibujar();
+}
+function dibujar() {
+  renderer.clear();
   renderer.render(escenaAutos, camera);
 }
 
+let calidad = Math.min(devicePixelRatio, 1.5);   // baja sola si el equipo no alcanza
 function ajustarTamano() {
   const w = innerWidth, h = innerHeight;
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.setPixelRatio(Math.min(devicePixelRatio, calidad));
   renderer.setSize(w, h, false);
   camera.aspect = w / h;
   camera.updateProjectionMatrix();
@@ -459,22 +475,28 @@ function ajustarTamano() {
   const s = Math.min(1.35, (mitad * 0.92) / (AJUSTES.radioCuerpo * 1.03));
   baseAbajo.scale.set(s, 1, s);
   baseArriba.scale.set(s, 1, s);
-  dibujar();
+  dibujarBases();
 }
 addEventListener('resize', ajustarTamano);
 
 // La luz se enciende suavemente y el auto flota.
 const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
+ponerLuz(1);
 ajustarTamano();
 elegir(0);
 
 const inicio = performance.now();
-let antes = inicio;
+let antes = inicio, marca = inicio + 3000, cuadros = 0;
 renderer.setAnimationLoop((ahora) => {
   const dt = Math.min(0.05, Math.max(0, (ahora - antes) / 1000));
   antes = ahora;
   const t = (ahora - inicio) / 1000;
-  ponerLuz(quieto ? 1 : 1 - (1 - Math.min(1, t / 1.4)) ** 3);
+  // Si va lento (menos de ~40 cuadros por segundo), baja la resolución.
+  cuadros++;
+  if (ahora - marca > 2000) {
+    if (cuadros / ((ahora - marca) / 1000) < 40 && calidad > 1 && !document.hidden) { calidad = Math.max(1, calidad - 0.25); ajustarTamano(); }
+    marca = ahora; cuadros = 0;
+  }
   vista = quieto ? objetivo : vista + (objetivo - vista) * (1 - Math.exp(-dt * 9));
   acomodar(t, quieto);
   dibujar();
