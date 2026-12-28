@@ -40,6 +40,10 @@
   button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
   #pie { position: fixed; inset: auto 16px 27%; text-align: center; }
   #puntos { display: flex; justify-content: center; flex-wrap: wrap; }
+  /* La franja no debe tapar las flechas: solo los puntos reciben toques. */
+  #pie { pointer-events: none; }
+  #puntos button { pointer-events: auto; }
+  @media (max-aspect-ratio: 4/5) { #pie { padding-inline: 44px; } }
   #puntos button { width: 24px; height: 32px; padding: 0; border: 0; background: none; cursor: pointer; }
   #puntos button::after {
     content: ''; display: block; width: 8px; height: 8px; margin: auto;
@@ -91,14 +95,9 @@
   const mostrarAviso = () => { document.getElementById('aviso').hidden = false; };
 </script>
 <script type="module" onerror="mostrarAviso()">
-const [THREE, { EffectComposer }, { RenderPass }, { UnrealBloomPass }, { OutputPass }, { ShaderPass }, { GLTFLoader }, { MeshoptDecoder }] =
+const [THREE, { GLTFLoader }, { MeshoptDecoder }] =
   await Promise.all([
     import('three'),
-    import('three/addons/postprocessing/EffectComposer.js'),
-    import('three/addons/postprocessing/RenderPass.js'),
-    import('three/addons/postprocessing/UnrealBloomPass.js'),
-    import('three/addons/postprocessing/OutputPass.js'),
-    import('three/addons/postprocessing/ShaderPass.js'),
     import('three/addons/loaders/GLTFLoader.js'),
     import('three/addons/libs/meshopt_decoder.module.js'),
   ]).catch((e) => { mostrarAviso(); throw e; });
@@ -119,9 +118,10 @@ const AJUSTES = {
 /* ===== Escena y cámara ===== */
 let renderer;
 try {
-  renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('escena'), powerPreference: 'high-performance' });
+  renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('escena'), antialias: true, powerPreference: 'high-performance' });
 } catch (e) { mostrarAviso(); throw e; }
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.autoClear = false;            // se dibujan dos escenas: las bases y el auto
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x000000);
@@ -209,7 +209,19 @@ function perfilRedondeado(puntos) {
   return salida;
 }
 
-const discos = [], luces = [];
+const discos = [], luces = [], halos = [];
+const texturaHalo = (() => {
+  const c = document.createElement('canvas');
+  c.width = c.height = 256;
+  const g = c.getContext('2d');
+  const d = g.createRadialGradient(128, 128, 0, 128, 128, 128);
+  for (const [p, a] of [[0, 0.5], [0.45, 0.3], [0.65, 0.12], [0.85, 0.03], [1, 0]]) d.addColorStop(p, `rgba(255,255,255,${a})`);
+  g.fillStyle = d;
+  g.fillRect(0, 0, 256, 256);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+})();
 
 function crearBase(h) {
   const { radioCuerpo: R, radioCuello: r } = AJUSTES;
@@ -241,8 +253,10 @@ function crearBase(h) {
         void main(){
           float d = length(p) / radio;
           float borde = smoothstep(0.80, 0.97, d);              // aro un poco más brillante
-          float brillo = mix(0.60, 0.49, d * d) + borde * 0.85;
+          float brillo = mix(0.42, 0.34, d * d) + borde * 0.55;
           gl_FragColor = vec4(color * brillo * fuerza, 1.0);
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
         }`,
     })
   );
@@ -250,6 +264,16 @@ function crearBase(h) {
   disco.position.y = h - 0.07;
   base.add(disco);
   discos.push(disco);
+
+  // Halo suave alrededor del disco.
+  const halo = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: texturaHalo, color: AJUSTES.luz, blending: THREE.AdditiveBlending,
+    transparent: true, opacity: 0, depthTest: false, depthWrite: false,
+  }));
+  halo.scale.set(r * 4.2, r * 1.9, 1);
+  halo.position.y = h;
+  base.add(halo);
+  halos.push(halo);
 
   // Luz real que baña la base de enfrente.
   const luz = new THREE.PointLight(AJUSTES.luz, 0, 0, 1.6);
@@ -413,58 +437,25 @@ lienzo.addEventListener('pointermove', (e) => {
 });
 for (const fin of ['pointerup', 'pointercancel']) lienzo.addEventListener(fin, () => { ultimoX = null; });
 
-/* ===== Resplandor ===== */
-const objetivo = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 });
-const composer = new EffectComposer(renderer, objetivo);
-composer.addPass(new RenderPass(scene, camera));
-// Algunas tarjetas de celular producen píxeles inválidos; el resplandor los convertiría
-// en un cuadro negro, así que se limpian antes.
-composer.addPass(new ShaderPass({
-  uniforms: { tDiffuse: { value: null } },
-  vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`,
-  fragmentShader: `
-    uniform sampler2D tDiffuse; varying vec2 vUv;
-    float sano(float x){ return (x >= 0.0) ? min(x, 60.0) : 0.0; }
-    void main(){
-      vec4 c = texture2D(tDiffuse, vUv);
-      gl_FragColor = vec4(sano(c.r), sano(c.g), sano(c.b), 1.0);
-    }`,
-}));
-const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.27, 0.8, 0.5);
-composer.addPass(bloom);
-const pasoAutos = new RenderPass(escenaAutos, camera);
-pasoAutos.clear = false;
-pasoAutos.clearDepth = true;
-composer.addPass(pasoAutos);
-composer.addPass(new OutputPass());
-// Un grano imperceptible evita escalones en el degradado sobre negro.
-composer.addPass(new ShaderPass({
-  uniforms: { tDiffuse: { value: null } },
-  vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`,
-  fragmentShader: `
-    uniform sampler2D tDiffuse; varying vec2 vUv;
-    float azar(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
-    void main(){
-      vec4 c = texture2D(tDiffuse, vUv);
-      float n = azar(gl_FragCoord.xy) + azar(gl_FragCoord.xy + 17.0) - 1.0;
-      gl_FragColor = vec4(c.rgb + n / 255.0, 1.0);
-    }`,
-}));
-
 /* ===== Dibujar ===== */
 function ponerLuz(k) {
   const f = AJUSTES.intensidad * k;
   discos.forEach((d) => { d.material.uniforms.fuerza.value = f; });
+  halos.forEach((h) => { h.material.opacity = 0.42 * f; });
   luces.forEach((l) => { l.intensity = 1.2 * f; });
 }
-const dibujar = () => composer.render();
+// Se dibuja directo en la pantalla, sin efectos intermedios que fallan en algunos celulares.
+function dibujar() {
+  renderer.clear();
+  renderer.render(scene, camera);
+  renderer.clearDepth();
+  renderer.render(escenaAutos, camera);
+}
 
 function ajustarTamano() {
   const w = innerWidth, h = innerHeight;
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   renderer.setSize(w, h, false);
-  composer.setPixelRatio(renderer.getPixelRatio());
-  composer.setSize(w, h);
   camera.aspect = w / h;
   camera.updateProjectionMatrix();
   // En pantallas muy angostas las bases se afinan para no salirse por los lados.
