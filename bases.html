@@ -17,7 +17,7 @@
   /* Hueco libre entre las dos bases. Todo lo que pongas dentro queda centrado. */
   #centro {
     position: fixed;
-    inset: 23% 0;
+    inset: 16% 0 15%;
     display: grid;
     place-items: center;
     padding-inline: 16px;
@@ -65,8 +65,10 @@ const AJUSTES = {
   intensidad: 1,          // 0 = apagada, 1 = suave, 2 = fuerte
   radioCuerpo: 2.1,       // cilindro grande
   radioCuello: 1.22,      // cilindro chico
-  altoCuello: 0.46,
-  separacion: 3.5,        // del centro de la pantalla a la cara de cada base
+  // alto: cuánto sobresale el cilindro chico (menos = más plana)
+  // distancia: del centro de la pantalla al hombro del cilindro grande (más = se asoma menos)
+  arriba: { alto: 0.24, distancia: 4.34 },
+  abajo:  { alto: 0.17, distancia: 4.45 },
 };
 
 /* ===== Escena y cámara ===== */
@@ -81,8 +83,8 @@ scene.background = new THREE.Color(0x000000);
 
 // La cámara mira justo al centro: por eso la base de arriba se ve desde abajo
 // y la de abajo se ve desde arriba, igual que en el dibujo.
-const camera = new THREE.PerspectiveCamera(56, 1, 0.1, 60);
-camera.position.set(0, 0, 10);
+const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 60);
+camera.position.set(0, 0, 14.6);   // lejos y con poco ángulo: los óvalos se ven más planos
 
 /* ===== Estudio de luces que se refleja en el metal ===== */
 function crearReflejos() {
@@ -164,8 +166,8 @@ function perfilRedondeado(puntos) {
 
 const discos = [], luces = [];
 
-function crearBase() {
-  const { radioCuerpo: R, radioCuello: r, altoCuello: h } = AJUSTES;
+function crearBase(h) {
+  const { radioCuerpo: R, radioCuello: r } = AJUSTES;
   const base = new THREE.Group();
 
   const puntos = perfilRedondeado([
@@ -212,15 +214,16 @@ function crearBase() {
   return base;
 }
 
-const baseAbajo = crearBase();
-const baseArriba = crearBase();
-baseAbajo.position.y = -(AJUSTES.separacion + AJUSTES.altoCuello);
-baseArriba.position.y = AJUSTES.separacion + AJUSTES.altoCuello;
+const baseAbajo = crearBase(AJUSTES.abajo.alto);
+const baseArriba = crearBase(AJUSTES.arriba.alto);
+baseAbajo.position.y = -AJUSTES.abajo.distancia;
+baseArriba.position.y = AJUSTES.arriba.distancia;
 baseArriba.rotation.x = Math.PI;
 scene.add(baseAbajo, baseArriba);
 
-// Grupo vacío en el centro exacto, para objetos 3D que agreguemos después.
+// Grupo vacío a la mitad entre las dos caras, para objetos 3D que agreguemos después.
 const centro3D = new THREE.Group();
+centro3D.position.y = ((AJUSTES.arriba.distancia - AJUSTES.arriba.alto) - (AJUSTES.abajo.distancia - AJUSTES.abajo.alto)) / 2;
 scene.add(centro3D);
 
 /* ===== Resplandor ===== */
@@ -248,7 +251,7 @@ composer.addPass(new ShaderPass({
 function ponerLuz(k) {
   const f = AJUSTES.intensidad * k;
   discos.forEach((d) => { d.material.uniforms.fuerza.value = f; });
-  luces.forEach((l) => { l.intensity = 2.2 * f; });
+  luces.forEach((l) => { l.intensity = 1.2 * f; });
 }
 // La escena está quieta, así que solo se dibuja cuando algo cambia.
 const dibujar = () => composer.render();
