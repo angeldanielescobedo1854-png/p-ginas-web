@@ -27,7 +27,7 @@
 
   /* Nombre grande arriba, flechas a los lados del auto y puntos abajo. */
   #nombre {
-    position: fixed; inset: 31% 16px auto; margin: 0; text-align: center; pointer-events: none;
+    position: fixed; inset: 27.5% 16px auto; margin: 0; text-align: center; pointer-events: none;
   }
   #marca { display: block; font-size: clamp(14px, 2.4vh, 20px); color: #9aa0a8; }
   #titulo {
@@ -203,76 +203,25 @@ function perfilRedondeado(puntos) {
   return salida;
 }
 
-// Las bases son llantas apiladas, con el rin mirando hacia los autos.
-const goma = new THREE.MeshStandardMaterial({ color: 0x17181b, metalness: 0.1, roughness: 0.62, envMapIntensity: 2.2 });
-const plata = new THREE.MeshStandardMaterial({ color: 0xc4c8ce, metalness: 1, roughness: 0.28, envMapIntensity: 1.6 });
-const fondoRin = new THREE.MeshStandardMaterial({ color: 0x23252a, metalness: 0.9, roughness: 0.45 });
+// Base minimalista: un cilindro liso con la tapa plana y una sola línea roja.
 const rojo = new THREE.MeshStandardMaterial({ color: 0xd1101f, metalness: 0.4, roughness: 0.35, envMapIntensity: 1.8 });
-
-function poner(grupo, geometria, material, x = 0, y = 0, z = 0) {
-  const m = new THREE.Mesh(geometria, material);
-  m.position.set(x, y, z);
-  grupo.add(m);
-  return m;
-}
-
-function crearLlanta(R, alto, conRin) {
-  const llanta = new THREE.Group();          // la cara de arriba queda en y = 0
-  const Ri = R * 0.7;                        // radio del rin
-  const perfil = perfilRedondeado([
-    [Ri, -alto], [R - 0.3, -alto, 0.08], [R - 0.07, -alto + 0.16, 0.08],   // costado de abajo
-    [R - 0.07, -0.16, 0.08], [R - 0.3, 0, 0.08], [Ri, 0],                  // banda y costado de arriba
-  ]);
-  poner(llanta, new THREE.LatheGeometry(perfil, 128), goma);
-
-  // Dibujo de la banda: tacos en forma de V.
-  const n = 44, taco = new THREE.BoxGeometry(0.19, (alto - 0.32) / 2, 0.1);
-  const tacos = new THREE.InstancedMesh(taco, goma, n * 2);
-  const pieza = new THREE.Object3D();
-  pieza.rotation.order = 'YXZ';
-  for (let i = 0; i < n * 2; i++) {
-    const mitad = i % 2, g = (Math.floor(i / 2) / n) * Math.PI * 2;
-    pieza.position.set(Math.sin(g) * (R - 0.05), -alto / 2 + (mitad ? -1 : 1) * (alto - 0.32) / 4, Math.cos(g) * (R - 0.05));
-    pieza.rotation.set(0, g, mitad ? -0.5 : 0.5);
-    pieza.updateMatrix();
-    tacos.setMatrixAt(i, pieza.matrix);
-  }
-  llanta.add(tacos);
-  if (!conRin) return llanta;
-
-  // Rin de cinco rayos dobles.
-  poner(llanta, new THREE.CylinderGeometry(Ri, Ri, 0.1, 96), fondoRin, 0, -0.16);
-  poner(llanta, new THREE.TorusGeometry(Ri - 0.05, 0.075, 16, 128), plata, 0, -0.01).rotation.x = Math.PI / 2;
-  for (let i = 0; i < 5; i++) {
-    const rayo = new THREE.Group();
-    rayo.rotation.y = (i / 5) * Math.PI * 2;
-    for (const lado of [-1, 1]) {
-      const barra = poner(rayo, new THREE.BoxGeometry(0.13, 0.11, Ri - 0.36), plata, lado * 0.14, -0.05, 0.3 + (Ri - 0.36) / 2);
-      barra.rotation.y = lado * 0.09;
-    }
-    llanta.add(rayo);
-  }
-  // Centro con los tres diamantes.
-  poner(llanta, new THREE.CylinderGeometry(0.46, 0.5, 0.16, 64), plata, 0, -0.03);
-  poner(llanta, new THREE.CylinderGeometry(0.38, 0.38, 0.05, 64), fondoRin, 0, 0.06);
-  const rombo = new THREE.Shape();
-  rombo.moveTo(0, 0); rombo.lineTo(0.095, 0.16); rombo.lineTo(0, 0.32); rombo.lineTo(-0.095, 0.16); rombo.closePath();
-  const diamante = new THREE.ExtrudeGeometry(rombo, { depth: 0.04, bevelEnabled: false });
-  diamante.rotateX(-Math.PI / 2);
-  for (let i = 0; i < 3; i++) poner(llanta, diamante, rojo, 0, 0.08).rotation.y = (i / 3) * Math.PI * 2;
-  return llanta;
-}
 
 function crearBase(h) {
   const { radioCuerpo: R } = AJUSTES;
   const base = new THREE.Group();
-  const alto = 1.05;
-  for (let i = 0; i < 4; i++) {
-    const llanta = crearLlanta(R, alto, i === 0);
-    llanta.position.y = h - i * (alto + 0.06);
-    llanta.rotation.y = i * 0.07;            // cada dibujo un poco corrido
-    base.add(llanta);
-  }
+  const perfil = perfilRedondeado([[R, -9], [R, h, 0.08], [0.001, h]]);
+  const geo = new THREE.LatheGeometry(perfil, 256);
+  // Las rayitas del metal se reparten según la distancia a lo largo del perfil.
+  const largo = [0];
+  for (let i = 1; i < perfil.length; i++) largo[i] = largo[i - 1] + perfil[i].distanceTo(perfil[i - 1]);
+  const uv = geo.attributes.uv;
+  for (let i = 0; i < uv.count; i++) uv.setY(i, largo[i % perfil.length] / 3);
+  base.add(new THREE.Mesh(geo, metal));
+
+  const linea = new THREE.Mesh(new THREE.TorusGeometry(R, 0.022, 12, 256), rojo);
+  linea.rotation.x = Math.PI / 2;
+  linea.position.y = h - 0.34;
+  base.add(linea);
   return base;
 }
 
@@ -280,9 +229,9 @@ const baseAbajo = crearBase(AJUSTES.abajo.alto);
 const baseArriba = crearBase(AJUSTES.arriba.alto);
 baseAbajo.position.y = -AJUSTES.abajo.distancia;
 baseArriba.position.y = AJUSTES.arriba.distancia;
-// Un poco inclinadas hacia la cámara para que se vea el rin.
-baseArriba.rotation.x = Math.PI - 0.16;
-baseAbajo.rotation.x = 0.16;
+// Un poco inclinadas hacia la cámara para que se vea la tapa.
+baseArriba.rotation.x = Math.PI - 0.08;
+baseAbajo.rotation.x = 0.08;
 scene.add(baseAbajo, baseArriba);
 
 /* ===== Los autos ===== */
