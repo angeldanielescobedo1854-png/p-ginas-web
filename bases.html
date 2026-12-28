@@ -280,8 +280,8 @@ const distancia = (i) => indice(i - vista + N / 2) - N / 2;
 const titulo = document.getElementById('titulo');
 const estado = document.getElementById('estado');
 
-function liberar({ grupo }) {
-  if (!grupo) return;
+function liberar({ grupo, listo }) {
+  if (!listo) return;          // si aún se está preparando, se libera al terminar
   escenaAutos.remove(grupo);
   grupo.traverse((o) => {
     if (!o.isMesh) return;
@@ -314,7 +314,8 @@ function traer(i) {
     auto.grupo = new THREE.Group();
     auto.grupo.add(giro);
     await renderer.compileAsync(auto.grupo, camera, escenaAutos);
-    if (autos.get(i) !== auto) return;
+    auto.listo = true;
+    if (autos.get(i) !== auto) return liberar(auto);
     escenaAutos.add(auto.grupo);
   });
   auto.promesa.catch((e) => {
@@ -348,24 +349,43 @@ addEventListener('keydown', (e) => {
   if (e.key === 'ArrowLeft') elegir(-1);
   if (e.key === 'ArrowRight') elegir(1);
 });
-// Deslizar el dedo o tocar un auto de los lados cambia de modelo. El modelo no se puede girar.
+// Arrastrar mueve el carrusel a voluntad; al soltar queda siempre centrado en un auto.
+// También se puede tocar un auto de los lados. El modelo no se puede girar.
 const lienzo = renderer.domElement;
-let inicioX = null;
-lienzo.addEventListener('pointerdown', (e) => { inicioX = e.clientX; });
-lienzo.addEventListener('pointercancel', () => { inicioX = null; });
-lienzo.addEventListener('pointerup', (e) => {
-  if (inicioX === null) return;
-  const dx = e.clientX - inicioX;
-  inicioX = null;
-  const enMedio = e.clientY > innerHeight * 0.4 && e.clientY < innerHeight * 0.8;
-  if (Math.abs(dx) > 40) elegir(dx < 0 ? 1 : -1);
-  else if (enMedio && e.clientX < innerWidth * 0.22) elegir(-1);
-  else if (enMedio && e.clientX > innerWidth * 0.78) elegir(1);
+let arrastre = null;
+const irA = (n) => { if (n !== objetivo) elegir(n - objetivo); };
+lienzo.addEventListener('pointerdown', (e) => {
+  if (arrastre || e.button !== 0) return;
+  lienzo.setPointerCapture(e.pointerId);
+  arrastre = { id: e.pointerId, x: e.clientX, vista, objetivo, movido: false };
 });
+lienzo.addEventListener('pointermove', (e) => {
+  if (e.pointerId !== arrastre?.id) return;
+  const dx = e.clientX - arrastre.x;
+  if (Math.abs(dx) > 8) arrastre.movido = true;
+  if (!arrastre.movido) return;
+  vista = arrastre.vista - dx / Math.min(innerWidth * 0.6, 620);   // lo que hay que arrastrar por auto
+  irA(Math.round(vista));
+});
+function soltar(e) {
+  if (e.pointerId !== arrastre?.id) return;
+  const { x, objetivo: antesDe, movido } = arrastre;
+  arrastre = null;
+  const dx = e.clientX - x;
+  if (movido) {
+    // Un arrastre corto, pero claro, también pasa al auto de al lado.
+    irA(Math.round(vista) === antesDe && Math.abs(dx) > 40 ? antesDe - Math.sign(dx) : Math.round(vista));
+  } else if (e.type === 'pointerup' && e.clientY > innerHeight * 0.4 && e.clientY < innerHeight * 0.8) {
+    if (e.clientX < innerWidth * 0.22) elegir(-1);
+    else if (e.clientX > innerWidth * 0.78) elegir(1);
+  }
+}
+lienzo.addEventListener('pointerup', soltar);
+lienzo.addEventListener('pointercancel', soltar);
 let rueda = 0;
 addEventListener('wheel', (e) => {
   const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
-  if (Math.abs(delta) < 10 || performance.now() - rueda < 450) return;
+  if (Math.abs(delta) < 10 || performance.now() - rueda < 800) return;
   rueda = performance.now();
   elegir(delta > 0 ? 1 : -1);
 }, { passive: true });
@@ -413,7 +433,7 @@ function acomodar(t, quieto) {
   const lado = vertical ? mitad * 1.08 : Math.min(mitad * 0.86, escala * 5.6);
   const fondo = 4;
   for (const [i, auto] of autos) {
-    if (!auto.grupo) continue;
+    if (!auto.listo) continue;
     const d = distancia(i), a = Math.abs(d), c = Math.min(a, 1);
     auto.grupo.visible = a < 1.6;
     // Todos flotan a la altura de la base; los de atrás se compensan por la perspectiva.
@@ -484,7 +504,7 @@ renderer.setAnimationLoop((ahora) => {
     if (cuadros / ((ahora - marca) / 1000) < 40 && calidad > 1 && !document.hidden) { calidad = Math.max(1, calidad - 0.25); ajustarTamano(); }
     marca = ahora; cuadros = 0;
   }
-  vista = quieto ? objetivo : vista + (objetivo - vista) * (1 - Math.exp(-dt * 9));
+  if (!arrastre) vista = quieto ? objetivo : vista + (objetivo - vista) * (1 - Math.exp(-dt * 3.5));
   acomodar(t, quieto);
   levitar(t, quieto);
   dibujar();
