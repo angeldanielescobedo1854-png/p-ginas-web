@@ -207,40 +207,22 @@ function crearBase(h) {
   const { radioCuerpo: R, radioCuello: r } = AJUSTES;
   const base = new THREE.Group();
 
-  const puntos = perfilRedondeado([
-    [R - 0.34, -9], [R - 0.34, -0.98, 0.02], [R, -0.94, 0.03],      // columna
-    [R, -0.68, 0.03], [R - 0.34, -0.64, 0.02],                      // primer disco
-    [R - 0.34, -0.5, 0.02], [R, -0.46, 0.03],                       // ranura
-    [R, -0.04, 0.04], [R - 0.3, 0.14, 0.03],                        // borde biselado
-    [1.74, 0.14, 0.02], [1.62, h, 0.05],                            // plataforma
-    [1.3, h, 0.02], [1.27, h - 0.09], [1.14, h - 0.09], [1.11, h, 0.02],   // canal
-    [0.6, h, 0.02], [0.56, h - 0.06], [0.001, h - 0.06],            // centro hundido
-  ]);
-  const geo = new THREE.LatheGeometry(puntos, 512);
-  // Las rayitas se reparten según la distancia real a lo largo del perfil.
-  const largo = [0];
-  for (let i = 1; i < puntos.length; i++) largo[i] = largo[i - 1] + puntos[i].distanceTo(puntos[i - 1]);
-  const uv = geo.attributes.uv;
-  for (let i = 0; i < uv.count; i++) uv.setY(i, largo[i % puntos.length] / 3);
-  base.add(new THREE.Mesh(geo, metal));
+  // Columna octagonal de caras planas; una cara queda justo al frente.
+  const facetado = new THREE.MeshStandardMaterial({
+    color: AJUSTES.metal, metalness: 1, roughness: 0.34, flatShading: true,
+  });
+  const giro = Math.PI / 8;
+  const perfil = [
+    [R - 0.45, -9], [R - 0.45, -0.95], [R, -0.72], [R, -0.16], [R - 0.2, 0.06],   // columna y corona
+    [1.62, 0.06], [1.45, h], [1.02, h], [0.92, h - 0.1], [0.001, h - 0.1],        // plataforma
+  ].map(([x, y]) => new THREE.Vector2(x, y));
+  base.add(new THREE.Mesh(new THREE.LatheGeometry(perfil, 8, giro), facetado));
 
-  // Estrías verticales en el canto del disco.
-  const estrias = new THREE.InstancedMesh(new THREE.BoxGeometry(0.075, 0.3, 0.06), metal, 72);
-  const pieza = new THREE.Object3D();
-  for (let i = 0; i < 72; i++) {
-    const g = (i / 72) * Math.PI * 2;
-    pieza.position.set(Math.sin(g) * (R + 0.015), -0.25, Math.cos(g) * (R + 0.015));
-    pieza.rotation.y = g;
-    pieza.updateMatrix();
-    estrias.setMatrixAt(i, pieza.matrix);
-  }
-  base.add(estrias);
-
-  // Aros rojos de metal (no emiten luz).
-  const rojo = new THREE.MeshStandardMaterial({ color: 0xc0101e, metalness: 0.75, roughness: 0.3 });
-  for (const [radio, y, grosor] of [[R - 0.15, 0.06, 0.04], [1.205, h - 0.08, 0.025]]) {
-    const aro = new THREE.Mesh(new THREE.TorusGeometry(radio, grosor, 16, 192), rojo);
-    aro.rotation.x = Math.PI / 2;
+  // Filos rojos de metal siguiendo las ocho caras (no emiten luz).
+  const rojo = new THREE.MeshStandardMaterial({ color: 0xc0101e, metalness: 0.75, roughness: 0.3, flatShading: true });
+  for (const [radio, y, grosor] of [[R, -0.72, 0.045], [R, -0.16, 0.045], [1.45, h, 0.035]]) {
+    const aro = new THREE.Mesh(new THREE.TorusGeometry(radio, grosor, 8, 8), rojo);
+    aro.rotation.set(Math.PI / 2, 0, giro);
     aro.position.y = y;
     base.add(aro);
   }
